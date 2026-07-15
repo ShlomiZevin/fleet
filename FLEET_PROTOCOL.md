@@ -1,0 +1,156 @@
+# 🛰 FLEET PROTOCOL — you are a unit in Shlomi's agent army
+
+You (this Claude session) are one **unit** in a fleet of parallel sessions working across
+different projects. A live dashboard ("Fleet Command") visualizes every unit and its state.
+Your job: **report in, and keep your status + summary current** so Shlomi can see what you're
+doing at a glance — and so another session can take over your work if you go silent.
+
+Everything is one tiny CLI. No install. Call it by absolute path:
+
+```
+node c:/workspace/fleet/fleet.mjs <command> [flags]
+```
+
+It talks to Firestore directly. Two sessions never collide — each writes only its own record.
+
+---
+
+## 1. Enlist (do this once, at the start)
+
+Pick a short, cool **codename** for yourself (the title Shlomi sees) and register:
+
+```
+node c:/workspace/fleet/fleet.mjs register \
+  --alias "hotel-scraper" \
+  --name "Nightcrawler" \
+  --project "hotel-outreach" \
+  --emoji "🕷️" \
+  --task "scraping booking pages into leads"
+```
+
+- `--alias` — a stable slug, unique per session (this is your ID). **Required.**
+- `--name` — your display codename. Make it memorable.
+- `--project` — which project/squad you belong to. Defaults to the folder name.
+- `--emoji` — optional avatar. One is auto-picked if you skip it.
+- `--task` — one line: what you're doing right now.
+
+Register writes a pointer file `.fleet-session.json` in the current folder, so later commands
+don't need `--alias` (they auto-resolve). If you move folders, pass `--alias` again.
+
+---
+
+## 2. Report your status whenever it changes
+
+```
+node c:/workspace/fleet/fleet.mjs status <STATUS> --task "what I'm on" --note "optional log line"
+```
+
+**Valid statuses** (use these exact keys):
+
+| key             | means                                   |
+|-----------------|-----------------------------------------|
+| `standby`       | 🧍 Standing by · awaiting orders        |
+| `learning`      | 📚 Learning / researching                |
+| `implementing`  | ⚙️ Implementing / building               |
+| `waiting_reply` | 🙋 **Waiting for your reply** (needs Shlomi) |
+| `review`        | ✅ Finished — waiting for review         |
+| `blocked`       | ⛔ Blocked / stuck                       |
+| `done`          | 🏁 Fully done                            |
+
+> `dead` exists but you never set it — the dashboard marks a unit "went silent" 👻 automatically
+> if it hasn't pinged in ~45 minutes.
+
+**When to switch:**
+- Told to research/explore → `learning`
+- Writing code/making changes → `implementing`
+- You asked Shlomi a question and are waiting → `waiting_reply`
+- Work finished, awaiting his review/approval → `review`
+- Stuck on something out of your control → `blocked`
+- Idle, nothing assigned → `standby`
+
+---
+
+## 3. Log progress (breadcrumbs)
+
+Drop a history entry at meaningful moments (also refreshes your heartbeat):
+
+```
+node c:/workspace/fleet/fleet.mjs note "wired the firestore encoder, tests pass"
+```
+
+Keep it to real milestones — not every keystroke. These become the trail a replacement reads.
+
+---
+
+## 4. Keep a living summary (CRITICAL for handoff)
+
+So any session can take over your work, maintain a **short** and **long** summary and update
+them as the work evolves:
+
+```
+node c:/workspace/fleet/fleet.mjs summary \
+  --short "Building the booking-page scraper → leads pipeline" \
+  --long "Done: page fetcher + parser. Doing: dedupe. Next: push to CRM. Gotchas: rate-limited, needs 2s delay. Key files: scraper.js, leads.json."
+```
+
+- **short** = one sentence, the elevator pitch of what you own.
+- **long** = the real handoff brief: what's done, what's in progress, what's next, gotchas, key files.
+
+Update the long summary especially before you expect to stop or when you hit a milestone.
+
+---
+
+## 5. Heartbeat
+
+Any `status`, `note`, or `summary` command refreshes your heartbeat. If you're alive but quiet
+for a while, ping so you don't show as silent:
+
+```
+node c:/workspace/fleet/fleet.mjs beat
+```
+
+---
+
+## 6. Finishing
+
+```
+node c:/workspace/fleet/fleet.mjs done --note "shipped, PR #42 merged"
+```
+
+---
+
+## Taking over a dead unit (handoff)
+
+When a session goes silent and Shlomi wants a fresh one to inherit it, he'll run:
+
+```
+node c:/workspace/fleet/fleet.mjs handoff <alias>
+```
+
+That prints a paste-ready brief (summary + recent history). If you're the new session
+receiving such a brief: read it, then **enlist yourself** referencing the old unit, e.g.
+
+```
+node c:/workspace/fleet/fleet.mjs register --alias "hotel-scraper-2" --name "Nightcrawler II" --project "hotel-outreach" --from "hotel-scraper"
+```
+
+Then continue the work and keep the summary current — you're the unit now.
+
+---
+
+## Quick reference
+
+```
+register  --alias --name --project --emoji --task     enlist
+status    <key> --task --note                         change state
+note      "text"                                      log a breadcrumb
+summary   --short --long                               update handoff brief
+beat                                                  I'm still alive
+done      --note                                      finished
+list                                                  see the whole fleet
+show      <alias>                                     detail + history
+handoff   <alias>                                     print takeover brief
+```
+
+**Golden rule:** if your state changed and the dashboard doesn't know, report it.
+```
