@@ -98,6 +98,16 @@ language a human instantly understands** — the *what*, not the technical *how*
 Rule of thumb: if a non-developer wouldn't understand what you *accomplished*, rewrite it.
 Keep it to real milestones — not every keystroke.
 
+**Log one entry per completed feature / meaningful piece of work.** The dashboard highlights your
+**last 3 entries** as "Latest progress" — so those three should always read as *the last 3 real
+things you got done* (e.g. "Added login with Google", "Built the shift-swap flow", "Fixed the
+double-booking bug"). Drop a `note` the moment you finish something — don't batch a whole session
+into one line at the end.
+
+**When you take over a dead unit,** the fastest way to learn where things stand is to read that
+unit's **task trail** (its recent `note` entries, newest first) — that's the running list of what
+was already built. The dashboard's "Copy takeover prompt" hands you that trail automatically.
+
 ---
 
 ## 4. Keep a living summary (CRITICAL for handoff)

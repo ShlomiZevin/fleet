@@ -16,7 +16,9 @@ From now on, whenever your state changes, report it:
 And keep a living handoff summary so another session could take over:
   node ${CLI} summary --short "<one line>" --long "<done / in progress / next / gotchas / key files>"
 
-IMPORTANT: write your --task and every note in plain language a human instantly understands — the WHAT you accomplished, not the technical how. e.g. "Added crew-position assignment to the roster", NOT "ran migration 034, type-check clean".`;
+IMPORTANT — the task trail is what Shlomi actually reads:
+- Write your --task and every note in plain language (the WHAT you accomplished, not the technical how). e.g. "Added crew-position assignment to the roster", NOT "ran migration 034, type-check clean".
+- Log ONE note per completed feature, the moment you finish it — don't batch. The dashboard shows your last 3 notes as "Latest progress", so those three should always be the last 3 real things you got done.`;
 }
 
 function onboardPrompt(army) {
@@ -30,9 +32,15 @@ Now look back over EVERYTHING you've done in THIS conversation so far, and repor
 2) Capture your progress so you're replaceable if you disappear:
    node ${CLI} summary --short "<one-line what you own>" --long "<what's DONE, what's IN PROGRESS, NEXT steps, gotchas, key files>"
 
-Keep both updated as you go. If you finish or pause, set status to review or done. Statuses: standby, learning, implementing, waiting_reply, review, blocked, done.
+3) Rebuild your recent task trail: look at the last few features/things you completed in this conversation and log each as its own note (most recent last), so the dashboard's "Latest progress" reflects real work:
+   node ${CLI} note "Built the X"
+   node ${CLI} note "Fixed the Y bug"
 
-IMPORTANT: write your --task and every note in plain language a human instantly understands — the WHAT you accomplished, not the technical how. e.g. "Fixed the flicker on the schedule screen", NOT "refactored useEffect deps, lint clean".`;
+Keep everything updated as you go. If you finish or pause, set status to review or done. Statuses: standby, learning, implementing, waiting_reply, review, blocked, done.
+
+IMPORTANT — the task trail is what Shlomi actually reads:
+- Write your --task and every note in plain language (the WHAT you accomplished, not the technical how). e.g. "Fixed the flicker on the schedule screen", NOT "refactored useEffect deps, lint clean".
+- Log ONE note per completed feature, the moment you finish it. The dashboard shows your last 3 notes as "Latest progress".`;
 }
 
 function PromptCard({ title, hint, text }) {

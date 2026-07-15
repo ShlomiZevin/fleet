@@ -21,3 +21,8 @@ export function watchSessions(cb) {
 export function archiveSession(id) {
   return updateDoc(doc(db, 'fleet_sessions', id), { archived: true, updatedAt: Date.now() });
 }
+
+// Edit any session-set value from the dashboard.
+export function updateSession(id, patch) {
+  return updateDoc(doc(db, 'fleet_sessions', id), { ...patch, updatedAt: Date.now() });
+}

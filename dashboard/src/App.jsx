@@ -1,28 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { watchSessions } from './firebase.js';
-import { effectiveStatus, meta, STATUS_ORDER } from './statuses.js';
+import { STATUS, effectiveStatus, meta, STATUS_ORDER } from './statuses.js';
 import AgentUnit from './components/AgentUnit.jsx';
 import Soldier from './components/Soldier.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
 import PromptsModal from './components/PromptsModal.jsx';
 
-// which effective-statuses each stat tile represents (for click-to-filter)
-const STAT_MATCH = {
-  total: null,
-  needs: ['waiting_reply', 'blocked'],
-  working: ['implementing', 'learning'],
-  review: ['review'],
-  silent: ['dead'],
-};
-
 export default function App() {
   const [sessions, setSessions] = useState([]);
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState('army');        // 'army' | 'squads' | 'status'
+  const [view, setView] = useState('army');            // 'army' | 'squads' | 'status'
   const [armyFilter, setArmyFilter] = useState('all');
-  const [statFilter, setStatFilter] = useState(null); // key of STAT_MATCH or null
+  const [statusFilter, setStatusFilter] = useState(null); // exact status key or null
   const [query, setQuery] = useState('');
   const [promptsOpen, setPromptsOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('fleet-theme') || 'dark');
@@ -36,6 +27,7 @@ export default function App() {
   const armies = useMemo(() => [...new Set(active.map((s) => s.army || 'unassigned'))].sort(), [active]);
   const selectedLive = selected ? active.find((s) => s.id === selected.id) || null : null;
 
+  // army + search scope (the numbers on the status chips reflect this scope)
   const scoped = useMemo(() => {
     let list = active;
     if (armyFilter !== 'all') list = list.filter((s) => (s.army || 'unassigned') === armyFilter);
@@ -44,46 +36,31 @@ export default function App() {
     return list;
   }, [active, armyFilter, query]);
 
-  // stats computed on army+search scope (before the stat click-filter)
-  const stats = useMemo(() => {
-    const c = { total: scoped.length, needs: 0, working: 0, review: 0, silent: 0 };
-    for (const s of scoped) {
-      const k = effectiveStatus(s);
-      if (k === 'waiting_reply' || k === 'blocked') c.needs++;
-      else if (k === 'implementing' || k === 'learning') c.working++;
-      else if (k === 'review') c.review++;
-      else if (k === 'dead') c.silent++;
-    }
+  // ONE list rules all: count per canonical status over the current scope
+  const counts = useMemo(() => {
+    const c = {};
+    for (const s of scoped) { const k = effectiveStatus(s); c[k] = (c[k] || 0) + 1; }
     return c;
   }, [scoped]);
 
-  const filtered = useMemo(() => {
-    const match = statFilter && STAT_MATCH[statFilter];
-    if (!match) return scoped;
-    return scoped.filter((s) => match.includes(effectiveStatus(s)));
-  }, [scoped, statFilter]);
+  const filtered = useMemo(
+    () => (statusFilter ? scoped.filter((s) => effectiveStatus(s) === statusFilter) : scoped),
+    [scoped, statusFilter]
+  );
 
-  const toggleStat = (key) => setStatFilter((cur) => (cur === key || key === 'total' ? null : key));
+  const toggleStatus = (key) => setStatusFilter((cur) => (cur === key ? null : key));
 
   return (
     <div className="app">
       <div className="bg-grid" aria-hidden />
 
-      <header className="topbar">
+      <header className="topbar topbar--flex">
         <div className="brand">
           <span className="brand__mark">◆</span>
           <div>
             <h1>Fleet Command</h1>
             <p>your agent army, live</p>
           </div>
-        </div>
-
-        <div className="stats">
-          <Stat n={stats.total} label="units" tone="base" active={!statFilter} onClick={() => toggleStat('total')} />
-          <Stat n={stats.needs} label="need you" tone="alert" pulse={stats.needs > 0} active={statFilter === 'needs'} onClick={() => toggleStat('needs')} />
-          <Stat n={stats.working} label="working" tone="go" active={statFilter === 'working'} onClick={() => toggleStat('working')} />
-          <Stat n={stats.review} label="to review" tone="cyan" active={statFilter === 'review'} onClick={() => toggleStat('review')} />
-          <Stat n={stats.silent} label="silent" tone="mute" active={statFilter === 'silent'} onClick={() => toggleStat('silent')} />
         </div>
 
         <div className="controls">
@@ -117,6 +94,26 @@ export default function App() {
         })}
       </div>
 
+      {/* status filter bar — the single source of truth for statuses */}
+      <div className="statusbar">
+        <button className={`schip schip--all ${!statusFilter ? 'on' : ''}`} onClick={() => setStatusFilter(null)}>
+          All <span className="schip__n">{scoped.length}</span>
+        </button>
+        {STATUS_ORDER.filter((k) => counts[k]).map((k) => {
+          const m = STATUS[k];
+          const attn = k === 'waiting_reply' || k === 'blocked';
+          return (
+            <button key={k}
+              className={`schip ${statusFilter === k ? 'on' : ''} ${attn ? 'schip--attn' : ''}`}
+              style={{ '--c': m.color }}
+              onClick={() => toggleStatus(k)}>
+              <span className="schip__dot" />{m.emoji} {m.label}
+              <span className="schip__n">{counts[k]}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <main className={`deck ${view === 'army' ? 'deck--army' : ''}`}>
         {loading && <div className="empty">Linking to fleet…</div>}
         {!loading && !filtered.length && (
@@ -144,7 +141,6 @@ export default function App() {
 
 /* ---------- ARMY (soldier gathering) view ---------- */
 function ArmyView({ units, selectedId, onPick }) {
-  // group into camps by army
   const camps = new Map();
   for (const s of units) {
     const a = s.army || 'unassigned';
@@ -215,14 +211,5 @@ function GroupedView({ units, groupBy, selectedId, onPick }) {
         </motion.section>
       ))}
     </>
-  );
-}
-
-function Stat({ n, label, tone, pulse, active, onClick }) {
-  return (
-    <button className={`stat stat--${tone} ${pulse ? 'stat--pulse' : ''} ${active ? 'stat--on' : ''}`} onClick={onClick}>
-      <span className="stat__n">{n}</span>
-      <span className="stat__l">{label}</span>
-    </button>
   );
 }

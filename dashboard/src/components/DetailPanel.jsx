@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { meta, effectiveStatus, relTime } from '../statuses.js';
-import { archiveSession } from '../firebase.js';
+import { STATUS, STATUS_ORDER, meta, effectiveStatus, relTime } from '../statuses.js';
+import { archiveSession, updateSession } from '../firebase.js';
 
 const CLI_PATH = 'c:/workspace/fleet/fleet.mjs';
+const EDITABLE_STATUSES = STATUS_ORDER.filter((k) => k !== 'dead'); // 'dead' is auto, not set by hand
 
 function buildHandoff(s) {
-  const recent = (s.history || []).slice(-25).map((h) => `- (${h.kind}) ${h.text}`).join('\n');
+  const recent = (s.history || []).slice(-25).reverse().map((h) => `- ${h.text}`).join('\n');
   return `You are taking over the work of a previous fleet unit that is no longer active.
 
 PREVIOUS UNIT: "${s.displayName}" [${s.id}]
-PROJECT: ${s.project}   (cwd was: ${s.cwd || '—'})
+ARMY: ${s.army || '—'}   PROJECT: ${s.project}   (cwd was: ${s.cwd || '—'})
 LAST STATUS: ${s.status}
 CURRENT TASK: ${s.task || '—'}
 
@@ -20,26 +21,52 @@ ${s.summaryShort || '—'}
 FULL SUMMARY:
 ${s.summaryLong || '—'}
 
-RECENT HISTORY:
+RECENT PROGRESS (task trail — most recent first):
 ${recent || '—'}
 
-Continue this work from where it left off. First read FLEET_PROTOCOL.md and enlist:
-  node ${CLI_PATH} register --alias "${s.id}-2" --name "${s.displayName} (cont.)" --project "${s.project}" --from "${s.id}"
-Then set your status and keep the summary current as you go.`;
+To understand where things stand, read the RECENT PROGRESS above — that's the trail of features/work
+already done. Then continue from there. First read FLEET_PROTOCOL.md and enlist:
+  node ${CLI_PATH} register --alias "${s.id}-2" --name "${s.displayName} (cont.)" --army "${s.army || 'unassigned'}" --project "${s.project}" --from "${s.id}"
+Then set your status and keep the summary + task trail current as you go.`;
 }
 
 export default function DetailPanel({ session, onClose }) {
   const [copied, setCopied] = useState('');
-  if (!session) return null;
-  const m = meta(effectiveStatus(session));
-  const history = [...(session.history || [])].reverse();
+  const [form, setForm] = useState(null); // non-null == editing
 
-  const copy = (text, tag) => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(tag);
-      setTimeout(() => setCopied(''), 1600);
+  const editing = !!form;
+  const m = meta(effectiveStatus(session));
+  const trail = [...(session.history || [])].reverse(); // newest first
+  const latest = trail.slice(0, 3);
+  const earlier = trail.slice(3);
+
+  const copy = (text, tag) => navigator.clipboard.writeText(text).then(() => { setCopied(tag); setTimeout(() => setCopied(''), 1600); });
+
+  const startEdit = () => setForm({
+    emoji: session.emoji || '🤖',
+    displayName: session.displayName || '',
+    status: session.status || 'standby',
+    army: session.army || '',
+    project: session.project || '',
+    task: session.task || '',
+    summaryShort: session.summaryShort || '',
+    summaryLong: session.summaryLong || '',
+    history: [...(session.history || [])],
+  });
+
+  const save = async () => {
+    await updateSession(session.id, {
+      emoji: form.emoji, displayName: form.displayName, status: form.status,
+      army: form.army || 'unassigned', project: form.project, task: form.task,
+      summaryShort: form.summaryShort, summaryLong: form.summaryLong,
+      history: form.history,
     });
+    setForm(null);
   };
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const setHist = (i, v) => setForm((f) => { const h = [...f.history]; h[i] = { ...h[i], text: v }; return { ...f, history: h }; });
+  const delHist = (i) => setForm((f) => ({ ...f, history: f.history.filter((_, j) => j !== i) }));
 
   return (
     <AnimatePresence>
@@ -51,67 +78,150 @@ export default function DetailPanel({ session, onClose }) {
 
           <button className="panel__close" onClick={onClose}>✕</button>
 
-          <header className="panel__head">
-            <span className="panel__emoji" style={{ '--c': m.color }}>{session.emoji || '🤖'}</span>
-            <div>
-              <h2>{session.displayName || session.id}</h2>
-              <div className="panel__sub">
-                <span className="chip" style={{ '--c': m.color }}>{m.label}</span>
-                <span className="panel__proj">{session.project}</span>
+          {!editing ? (
+            <>
+              <header className="panel__head">
+                <span className="panel__emoji" style={{ '--c': m.color }}>{session.emoji || '🤖'}</span>
+                <div className="panel__headmain">
+                  <h2>{session.displayName || session.id}</h2>
+                  <div className="panel__sub">
+                    <span className="chip" style={{ '--c': m.color }}>{m.emoji} {m.label}</span>
+                    <span className="panel__proj">{session.army} · {session.project}</span>
+                  </div>
+                </div>
+                <button className="btn panel__edit" onClick={startEdit}>✏️ Edit</button>
+              </header>
+
+              {/* TASK — the headline */}
+              <div className="panel__task">
+                <div className="panel__task-label">Working on</div>
+                <div className="panel__task-text">{session.task || '—'}</div>
+                {session.summaryShort && <div className="panel__task-sub">{session.summaryShort}</div>}
+              </div>
+
+              <div className="panel__meta panel__meta--slim">
+                <div><b>Last signal</b><span>{relTime(session.lastHeartbeat)}</span></div>
+                <div><b>Army</b><span>{session.army || '—'}</span></div>
+                <div><b>Machine</b><span>{session.machine || '—'}</span></div>
+              </div>
+
+              {/* LATEST PROGRESS — last 3 things done */}
+              <section className="panel__sec">
+                <h3>Latest progress</h3>
+                {latest.length ? (
+                  <ol className="latest">
+                    {latest.map((h, i) => (
+                      <li key={i} className="latest__item">
+                        <span className="latest__num">{i + 1}</span>
+                        <div>
+                          <div className="latest__text">{h.text}</div>
+                          <div className="latest__ts">{relTime(h.ts)}</div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="panel__hint">No progress logged yet.</p>}
+
+                {earlier.length > 0 && (
+                  <details className="panel__earlier">
+                    <summary>Earlier ({earlier.length})</summary>
+                    <ol className="timeline">
+                      {earlier.map((h, i) => (
+                        <li key={i} className={`tl tl--${h.kind}`}>
+                          <span className="tl__dot" />
+                          <div className="tl__body">
+                            <div className="tl__text">{h.text}</div>
+                            <div className="tl__ts">{relTime(h.ts)} · {h.kind}</div>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
+              </section>
+
+              {/* REATTACH */}
+              <details className="panel__reattach">
+                <summary>
+                  <span>🔗 Reattach to another session</span>
+                  <button className="btn btn--accent" onClick={(e) => { e.preventDefault(); copy(buildHandoff(session), 'handoff'); }}>
+                    {copied === 'handoff' ? '✔ Copied' : '📋 Copy takeover prompt'}
+                  </button>
+                </summary>
+                <p className="panel__hint">Paste into a fresh session to inherit this unit's full memory.</p>
+                {session.summaryLong && (
+                  <div className="panel__brief">
+                    <div className="panel__brief-label">Full brief</div>
+                    <p className="panel__long">{session.summaryLong}</p>
+                  </div>
+                )}
+              </details>
+
+              <footer className="panel__foot">
+                <button className="btn" onClick={() => { archiveSession(session.id); onClose(); }}>🗄 Archive unit</button>
+              </footer>
+            </>
+          ) : (
+            /* ---------- EDIT MODE ---------- */
+            <div className="edit">
+              <h2 className="edit__title">Edit unit</h2>
+
+              <div className="edit__row edit__row--split">
+                <label className="edit__f edit__f--emoji"><span>Emoji</span>
+                  <input value={form.emoji} onChange={(e) => set('emoji', e.target.value)} />
+                </label>
+                <label className="edit__f"><span>Codename</span>
+                  <input value={form.displayName} onChange={(e) => set('displayName', e.target.value)} />
+                </label>
+              </div>
+
+              <label className="edit__f"><span>Status</span>
+                <select value={form.status} onChange={(e) => set('status', e.target.value)}>
+                  {EDITABLE_STATUSES.map((k) => <option key={k} value={k}>{STATUS[k].emoji} {STATUS[k].label} — {STATUS[k].sub}</option>)}
+                </select>
+              </label>
+
+              <div className="edit__row edit__row--split">
+                <label className="edit__f"><span>Army</span>
+                  <input value={form.army} onChange={(e) => set('army', e.target.value)} />
+                </label>
+                <label className="edit__f"><span>Project</span>
+                  <input value={form.project} onChange={(e) => set('project', e.target.value)} />
+                </label>
+              </div>
+
+              <label className="edit__f"><span>Current task</span>
+                <textarea rows={2} value={form.task} onChange={(e) => set('task', e.target.value)} />
+              </label>
+              <label className="edit__f"><span>Short summary</span>
+                <input value={form.summaryShort} onChange={(e) => set('summaryShort', e.target.value)} />
+              </label>
+              <label className="edit__f"><span>Long summary (for reattach)</span>
+                <textarea rows={4} value={form.summaryLong} onChange={(e) => set('summaryLong', e.target.value)} />
+              </label>
+
+              <div className="edit__f">
+                <span>Task trail ({form.history.length})</span>
+                <div className="edit__hist">
+                  {form.history.slice().reverse().map((h, ri) => {
+                    const i = form.history.length - 1 - ri; // real index (list shown newest-first)
+                    return (
+                      <div key={i} className="edit__histrow">
+                        <input value={h.text} onChange={(e) => setHist(i, e.target.value)} />
+                        <button className="edit__del" title="Delete" onClick={() => delHist(i)}>✕</button>
+                      </div>
+                    );
+                  })}
+                  {!form.history.length && <p className="panel__hint">No entries.</p>}
+                </div>
+              </div>
+
+              <div className="edit__actions">
+                <button className="btn" onClick={() => setForm(null)}>Cancel</button>
+                <button className="btn btn--accent" onClick={save}>💾 Save changes</button>
               </div>
             </div>
-          </header>
-
-          {/* TASK — the headline */}
-          <div className="panel__task">
-            <div className="panel__task-label">Working on</div>
-            <div className="panel__task-text">{session.task || '—'}</div>
-            {session.summaryShort && <div className="panel__task-sub">{session.summaryShort}</div>}
-          </div>
-
-          <div className="panel__meta panel__meta--slim">
-            <div><b>Last signal</b><span>{relTime(session.lastHeartbeat)}</span></div>
-            <div><b>Project</b><span>{session.project || '—'}</span></div>
-            <div><b>Machine</b><span>{session.machine || '—'}</span></div>
-          </div>
-
-          {/* HISTORY — the task trail, prominent */}
-          <section className="panel__sec">
-            <h3>Task trail <span className="panel__count">{history.length}</span></h3>
-            <ol className="timeline">
-              {history.map((h, i) => (
-                <li key={i} className={`tl tl--${h.kind}`}>
-                  <span className="tl__dot" />
-                  <div className="tl__body">
-                    <div className="tl__text">{h.text}</div>
-                    <div className="tl__ts">{relTime(h.ts)} · {h.kind}</div>
-                  </div>
-                </li>
-              ))}
-              {!history.length && <li className="tl tl--empty">No history yet.</li>}
-            </ol>
-          </section>
-
-          {/* REATTACH — long brief tucked away, only needed when handing off */}
-          <details className="panel__reattach">
-            <summary>
-              <span>🔗 Reattach to another session</span>
-              <button className="btn btn--accent" onClick={(e) => { e.preventDefault(); copy(buildHandoff(session), 'handoff'); }}>
-                {copied === 'handoff' ? '✔ Copied' : '📋 Copy takeover prompt'}
-              </button>
-            </summary>
-            <p className="panel__hint">Paste into a fresh session to inherit this unit's full memory.</p>
-            {session.summaryLong && (
-              <div className="panel__brief">
-                <div className="panel__brief-label">Full brief</div>
-                <p className="panel__long">{session.summaryLong}</p>
-              </div>
-            )}
-          </details>
-
-          <footer className="panel__foot">
-            <button className="btn" onClick={() => { archiveSession(session.id); onClose(); }}>🗄 Archive unit</button>
-          </footer>
+          )}
         </motion.aside>
       </motion.div>
     </AnimatePresence>
