@@ -23,6 +23,7 @@ Pick a short, cool **codename** for yourself (the title Shlomi sees) and registe
 node c:/workspace/fleet/fleet.mjs register \
   --alias "hotel-scraper" \
   --name "Nightcrawler" \
+  --army "BoostMind" \
   --project "hotel-outreach" \
   --emoji "🕷️" \
   --task "scraping booking pages into leads"
@@ -30,6 +31,7 @@ node c:/workspace/fleet/fleet.mjs register \
 
 - `--alias` — a stable slug, unique per session (this is your ID). **Required.**
 - `--name` — your display codename. Make it memorable.
+- `--army` — the top-level force you belong to (e.g. "BoostMind", "Agent Builder"). Hierarchy is **army → project → unit**. Shlomi will tell you which army; ask if unsure.
 - `--project` — which project/squad you belong to. Defaults to the folder name.
 - `--emoji` — optional avatar. One is auto-picked if you skip it.
 - `--task` — one line: what you're doing right now.

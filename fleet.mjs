@@ -170,6 +170,7 @@ async function cmdRegister(flags) {
     alias: id,
     displayName: String(flags.name || flags.alias),
     emoji: flags.emoji ? String(flags.emoji) : (existing?.emoji || pickEmoji(id)),
+    army: String(flags.army || existing?.army || 'unassigned'),
     project: String(flags.project || existing?.project || path.basename(process.cwd())),
     machine: os.hostname(),
     cwd: process.cwd(),
@@ -186,8 +187,8 @@ async function cmdRegister(flags) {
   data.history = await appendHistory(id, existing ? 'Session resumed' : `Enlisted: ${data.displayName}`, 'system');
   if (flags.from) { data.handoffFrom = String(flags.from); }
   await patchDoc(id, data);
-  writePointer({ id, displayName: data.displayName, project: data.project });
-  console.log(`${data.emoji} Reporting for duty — "${data.displayName}" [${id}] on project "${data.project}".`);
+  writePointer({ id, displayName: data.displayName, project: data.project, army: data.army });
+  console.log(`${data.emoji} Reporting for duty — "${data.displayName}" [${id}] · army "${data.army}" · project "${data.project}".`);
   console.log(`Status: ${data.status}. Dashboard will show you live.`);
 }
 
@@ -296,7 +297,7 @@ RECENT HISTORY:
 ${recent || '—'}
 
 Continue this work from where it left off. First, read FLEET_PROTOCOL.md and enlist yourself:
-  node ${process.argv[1].replace(/\\/g, '/')} register --alias "${d.id}-2" --name "${d.displayName} (cont.)" --project "${d.project}" --from "${d.id}"
+  node ${process.argv[1].replace(/\\/g, '/')} register --alias "${d.id}-2" --name "${d.displayName} (cont.)" --army "${d.army || 'unassigned'}" --project "${d.project}" --from "${d.id}"
 Then set your status and keep the summary current as you go.`);
 }
 
@@ -317,7 +318,7 @@ async function cmdRemove(positional) {
 function usage() {
   console.log(`Fleet CLI — report a session's state to the fleet.
 
-  register  --alias "aaa" [--name "..."] [--project "..."] [--emoji "🤖"] [--task "..."] [--from "olddead"]
+  register  --alias "aaa" [--name "..."] [--army "..."] [--project "..."] [--emoji "🤖"] [--task "..."] [--from "olddead"]
   status    <${STATUSES.join('|')}> [--task "..."] [--note "..."]
   note      "free text"            append a history entry (+ heartbeat)
   summary   --short "..." [--long "..."]
