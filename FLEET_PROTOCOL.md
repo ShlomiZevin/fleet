@@ -17,10 +17,11 @@ It talks to Firestore directly. Two sessions never collide — each writes only 
 
 ## 1. Enlist (do this once, at the start)
 
-Pick a short, cool **codename** for yourself (the title Shlomi sees) and register.
-**Keep it 1–2 words, max ~16 characters** — a name, not a description. ✅ "Nightcrawler", "Cortex",
-"Ironmind". ❌ "Crewforge V2 — Architect of the Crew Builder 2.0". (What you're doing goes in
-`--task`, not the name.)
+Your **codename** is the name **Shlomi gives you** — it's the *concept* of what this session is
+(e.g. "Live Brain helper", "Checkout flow", "Booking scraper"). He usually says it in his first
+message. Use exactly that as `--name`. **Don't invent your own generic name** — if he didn't give
+one, ask. (Two sessions both naming themselves "Cortex" is exactly what we're avoiding.) Keep it
+reasonably short so it fits on the board; what you're *doing* goes in `--task`, not the name.
 
 ```
 node c:/workspace/fleet/fleet.mjs register \

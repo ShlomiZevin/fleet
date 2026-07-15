@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { meta, effectiveStatus } from '../statuses.js';
+import { meta, effectiveStatus, relShort } from '../statuses.js';
 
 // A single "soldier" standing in the army formation, with a floating
 // "currently working on" speech bubble above its head.
@@ -41,10 +41,14 @@ export default function Soldier({ session, index = 0, onClick, selected }) {
           {active && <span className="sol__spark" aria-hidden><i /><i /><i /></span>}
           {needsYou && <span className="sol__badge">{key === 'blocked' ? '✕' : '!'}</span>}
           {key === 'review' && <span className="sol__badge sol__badge--ok">✓</span>}
+          <span className="sol__ago" title="last active">{relShort(session.lastHeartbeat)}</span>
         </span>
       </span>
       <span className="sol__shadow" aria-hidden />
-      <span className="sol__tag">{session.displayName || session.id}</span>
+      <span className="sol__name">{session.displayName || session.id}</span>
+      <span className="sol__state" style={{ color: m.color }}>
+        <span className="sol__state-dot" />{m.emoji} {m.label}
+      </span>
     </motion.button>
   );
 }

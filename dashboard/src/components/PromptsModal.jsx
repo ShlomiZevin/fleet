@@ -3,44 +3,55 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const CLI = 'c:/workspace/fleet/fleet.mjs';
 const PROTO = 'c:/workspace/fleet/FLEET_PROTOCOL.md';
+const RULE = '━━━━━━━━━━━━━━━━━━━━━━━━';
 
-function enlistPrompt(army) {
-  return `You're a unit in my agent fleet. Read ${PROTO} and enlist yourself into army "${army}".
+const slugify = (s) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'session';
 
-Pick a short, cool codename — 1-2 words, max ~16 chars (e.g. "Cortex", "Nightcrawler"), NOT a long description. Then register (from this project's folder):
-  node ${CLI} register --alias "<unique-slug>" --name "<Codename>" --army "${army}" --project "<this project>" --task "<what you're doing now>"
-
-From now on, whenever your state changes, report it:
-  node ${CLI} status <standby|learning|implementing|waiting_reply|review|blocked|done> --task "..." --note "..."
-
-And keep a living handoff summary so another session could take over:
-  node ${CLI} summary --short "<one line>" --long "<done / in progress / next / gotchas / key files>"
-
-IMPORTANT — the task trail is what Shlomi actually reads:
-- Write your --task and every note in plain language (the WHAT you accomplished, not the technical how). e.g. "Added crew-position assignment to the roster", NOT "ran migration 034, type-check clean".
-- Log ONE note per completed feature, the moment you finish it — don't batch. The dashboard shows your last 3 notes as "Latest progress", so those three should always be the last 3 real things you got done.`;
+function nameBlock(name) {
+  const filled = name.trim();
+  return `${RULE}
+▶ NAME FOR THIS SESSION:  ${filled || '________________________'}
+(this becomes the codename on the board — the concept of what this session is)`;
 }
 
-function onboardPrompt(army) {
-  return `You're joining my agent fleet mid-flight — into army "${army}". First read ${PROTO}.
+function enlistPrompt(army, name) {
+  const nm = name.trim() || '<the NAME at the bottom>';
+  const alias = name.trim() ? slugify(name) : '<slug-of-the-name>';
+  return `You're a unit in my agent fleet — army "${army}". First read ${PROTO}.
 
-Now look back over EVERYTHING you've done in THIS conversation so far, and report your real current state into the fleet:
+Your identity/codename is the NAME at the bottom of this message — that's the concept of what this session is about. Don't start any real work yet; just enlist and stand by for orders.
 
-1) Register with a cool SHORT codename (1-2 words, max ~16 chars — e.g. "Cortex", not a long description), this project, and a status that matches what you're doing right now:
-   node ${CLI} register --alias "<unique-slug>" --name "<Codename>" --army "${army}" --project "<this project>" --task "<your current task>"
+Register from this project's folder:
+  node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --status standby
 
-2) Capture your progress so you're replaceable if you disappear:
-   node ${CLI} summary --short "<one-line what you own>" --long "<what's DONE, what's IN PROGRESS, NEXT steps, gotchas, key files>"
+Then wait for my next message. From now on, reporting to the fleet is a standing part of your job in this session:
+- whenever your state changes, set it: node ${CLI} status <standby|learning|implementing|waiting_reply|review|blocked|done> --task "<plain-language what you're doing>"
+- log each finished feature the moment it's done: node ${CLI} note "<plain language — the WHAT, not the technical how>"
+- keep a handoff summary current: node ${CLI} summary --short "..." --long "..."
+The board shows your last 3 notes as "Latest progress", so keep them meaningful.
 
-3) Rebuild your recent task trail: look at the last few features/things you completed in this conversation and log each as its own note (most recent last), so the dashboard's "Latest progress" reflects real work:
+${nameBlock(name)}`;
+}
+
+function onboardPrompt(army, name) {
+  const nm = name.trim() || '<the NAME at the bottom>';
+  const alias = name.trim() ? slugify(name) : '<slug-of-the-name>';
+  return `You're joining my agent fleet mid-flight — army "${army}". First read ${PROTO}.
+
+Use the NAME at the bottom as your codename (the concept of what you're doing). Then look over EVERYTHING you've done in THIS conversation and report your real current state:
+
+1) Register with a status that matches what you're doing right now:
+   node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --task "<your current task>" --status <standby|learning|implementing|waiting_reply|review|blocked|done>
+
+2) Capture progress so you're replaceable if you disappear:
+   node ${CLI} summary --short "<one-line what you own>" --long "<what's DONE, IN PROGRESS, NEXT, gotchas, key files>"
+
+3) Rebuild your recent task trail — log the last few completed features as separate notes (most recent last):
    node ${CLI} note "Built the X"
-   node ${CLI} note "Fixed the Y bug"
 
-Keep everything updated as you go. If you finish or pause, set status to review or done. Statuses: standby, learning, implementing, waiting_reply, review, blocked, done.
+Keep everything updated as you go. Write --task and every note in plain language (the WHAT, not the technical how) — the board shows your last 3 notes as "Latest progress".
 
-IMPORTANT — the task trail is what Shlomi actually reads:
-- Write your --task and every note in plain language (the WHAT you accomplished, not the technical how). e.g. "Fixed the flicker on the schedule screen", NOT "refactored useEffect deps, lint clean".
-- Log ONE note per completed feature, the moment you finish it. The dashboard shows your last 3 notes as "Latest progress".`;
+${nameBlock(name)}`;
 }
 
 function PromptCard({ title, hint, text }) {
@@ -64,6 +75,7 @@ export default function PromptsModal({ armies, onClose }) {
   const known = armies.length ? armies : ['BoostMind'];
   const [army, setArmy] = useState(known[0]);
   const [custom, setCustom] = useState('');
+  const [name, setName] = useState('');
   const target = (custom.trim() || army);
 
   return (
@@ -87,15 +99,21 @@ export default function PromptsModal({ armies, onClose }) {
             </div>
           </div>
 
+          <div className="modal__army">
+            <label>Session name / concept <span className="modal__opt">(optional — or leave blank and fill the ▶ line after pasting)</span></label>
+            <input className="modal__name" placeholder='e.g. "Live Brain helper", "Checkout flow", "Booking scraper"'
+              value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+
           <PromptCard
             title="Enlist a fresh session"
-            hint="For a new session starting work — it registers itself, then keeps status + summary current."
-            text={enlistPrompt(target)}
+            hint="Your first message to a new session — it enlists under the name you give and stands by for orders."
+            text={enlistPrompt(target, name)}
           />
           <PromptCard
             title="Onboard a session that's already running"
             hint="For a session mid-task — it reviews what it has done so far and reports that current state."
-            text={onboardPrompt(target)}
+            text={onboardPrompt(target, name)}
           />
         </motion.div>
       </motion.div>
