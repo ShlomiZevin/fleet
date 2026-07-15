@@ -299,9 +299,9 @@ button { font-family: inherit; cursor: pointer; }
 .sol--sel .sol__tag { border-color: var(--c); color: var(--c); }
 .sol--needs .sol__av { animation: solalert 1s ease-in-out infinite; }
 @keyframes solalert { 0%,100%{ box-shadow: 0 0 16px -4px var(--c), inset 0 -6px 12px -6px rgba(0,0,0,.4) } 50%{ box-shadow: 0 0 22px 0 var(--c), inset 0 -6px 12px -6px rgba(0,0,0,.4) } }
-.sol--dead { opacity: 0.5; }
 .sol--dead .sol__body { animation: solfloat 5s ease-in-out infinite; }
-.sol--dead .sol__av { border-style: dashed; filter: grayscale(0.7); box-shadow: none; }
+.sol--dead .sol__av { border-style: dashed; opacity: 0.55; filter: grayscale(0.8); box-shadow: none; }
+.sol--dead .sol__tag { color: var(--muted); }
 @keyframes solfloat { 0%,100%{ transform: translateY(0) rotate(-3deg) } 50%{ transform: translateY(-7px) rotate(3deg) } }
 .sol--work .sol__emoji { animation: work 2.4s ease-in-out infinite; }
 .sol--think .sol__emoji { animation: think 3s ease-in-out infinite; }
@@ -351,7 +351,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 @keyframes sayfloat { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-3px) } }
 .sol--needs .sol__say { border-color: color-mix(in srgb, var(--c) 55%, var(--line2)); }
-.sol--dead .sol__say { opacity: 0.7; }
+.sol--dead .sol__say { opacity: 0.92; }
 
 /* soldier alert badge on the avatar */
 .sol__badge {
