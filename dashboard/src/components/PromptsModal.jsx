@@ -7,7 +7,7 @@ const PROTO = 'c:/workspace/fleet/FLEET_PROTOCOL.md';
 function enlistPrompt(army) {
   return `You're a unit in my agent fleet. Read ${PROTO} and enlist yourself into army "${army}".
 
-Pick a short, cool codename for yourself, then register (from this project's folder):
+Pick a short, cool codename — 1-2 words, max ~16 chars (e.g. "Cortex", "Nightcrawler"), NOT a long description. Then register (from this project's folder):
   node ${CLI} register --alias "<unique-slug>" --name "<Codename>" --army "${army}" --project "<this project>" --task "<what you're doing now>"
 
 From now on, whenever your state changes, report it:
@@ -26,7 +26,7 @@ function onboardPrompt(army) {
 
 Now look back over EVERYTHING you've done in THIS conversation so far, and report your real current state into the fleet:
 
-1) Register with a cool codename, this project, and a status that matches what you're doing right now:
+1) Register with a cool SHORT codename (1-2 words, max ~16 chars — e.g. "Cortex", not a long description), this project, and a status that matches what you're doing right now:
    node ${CLI} register --alias "<unique-slug>" --name "<Codename>" --army "${army}" --project "<this project>" --task "<your current task>"
 
 2) Capture your progress so you're replaceable if you disappear:

@@ -17,7 +17,10 @@ It talks to Firestore directly. Two sessions never collide — each writes only 
 
 ## 1. Enlist (do this once, at the start)
 
-Pick a short, cool **codename** for yourself (the title Shlomi sees) and register:
+Pick a short, cool **codename** for yourself (the title Shlomi sees) and register.
+**Keep it 1–2 words, max ~16 characters** — a name, not a description. ✅ "Nightcrawler", "Cortex",
+"Ironmind". ❌ "Crewforge V2 — Architect of the Crew Builder 2.0". (What you're doing goes in
+`--task`, not the name.)
 
 ```
 node c:/workspace/fleet/fleet.mjs register \
