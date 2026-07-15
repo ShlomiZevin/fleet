@@ -47,6 +47,11 @@ don't need `--alias` (they auto-resolve). If you move folders, pass `--alias` ag
 node c:/workspace/fleet/fleet.mjs status <STATUS> --task "what I'm on" --note "optional log line"
 ```
 
+Always pass `--task` with a short, **human-readable** description of what you're doing right now
+(e.g. "Building the crew-position assignment flow"). This is shown as a floating speech bubble
+above your soldier on the dashboard — keep it current and plain-language, never a filename or a
+technical fragment.
+
 **Valid statuses** (use these exact keys):
 
 | key             | means                                   |
@@ -72,15 +77,26 @@ node c:/workspace/fleet/fleet.mjs status <STATUS> --task "what I'm on" --note "o
 
 ---
 
-## 3. Log progress (breadcrumbs)
+## 3. Log progress (breadcrumbs) — WRITE IN TASKS, NOT BUILD LOGS
 
 Drop a history entry at meaningful moments (also refreshes your heartbeat):
 
 ```
-node c:/workspace/fleet/fleet.mjs note "wired the firestore encoder, tests pass"
+node c:/workspace/fleet/fleet.mjs note "Finished the crew-position assignment flow"
 ```
 
-Keep it to real milestones — not every keystroke. These become the trail a replacement reads.
+**This is the single most-read thing on the dashboard.** Shlomi reads the task trail + current
+task at a glance to know what each unit is doing. So every entry must describe **the task in plain
+language a human instantly understands** — the *what*, not the technical *how*.
+
+| ❌ Don't (build-log noise)                                             | ✅ Do (task-focused)                                  |
+|-----------------------------------------------------------------------|------------------------------------------------------|
+| `Two DB migrations run (033 published, 034 crew position). Type-check clean.` | `Added crew-position assignment + published-state to the roster` |
+| `Refactored useEffect deps, fixed lint`                               | `Fixed the flicker on the schedule screen`           |
+| `PATCH endpoint returns 200`                                          | `Wired saving edits to a shift`                      |
+
+Rule of thumb: if a non-developer wouldn't understand what you *accomplished*, rewrite it.
+Keep it to real milestones — not every keystroke.
 
 ---
 

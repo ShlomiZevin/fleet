@@ -2,7 +2,8 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { meta, effectiveStatus } from '../statuses.js';
 
-// A single "soldier" standing in the army formation.
+// A single "soldier" standing in the army formation, with a floating
+// "currently working on" speech bubble above its head.
 export default function Soldier({ session, index = 0, onClick, selected }) {
   const key = effectiveStatus(session);
   const m = meta(key);
@@ -10,6 +11,7 @@ export default function Soldier({ session, index = 0, onClick, selected }) {
   const active = key === 'implementing' || key === 'learning';
   const dead = key === 'dead';
   const delay = (index % 7) * 0.18; // stagger idle bob so they feel alive, not synced
+  const task = session.task || '';
 
   return (
     <motion.button
@@ -23,15 +25,22 @@ export default function Soldier({ session, index = 0, onClick, selected }) {
       exit={{ opacity: 0, scale: 0.4 }}
       whileHover={{ y: -6, scale: 1.06 }}
       transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-      title={`${session.displayName} · ${m.label}${session.task ? ' · ' + session.task : ''}`}
+      title={`${session.displayName} · ${m.label}${task ? '\n' + task : ''}`}
     >
-      {needsYou && <span className="sol__bubble">{key === 'blocked' ? '✕' : '!'}</span>}
-      {key === 'review' && <span className="sol__bubble sol__bubble--ok">✓</span>}
+      {/* floating task bubble — always visible, regardless of state */}
+      {task && (
+        <span className="sol__say" style={{ animationDelay: `${delay}s` }}>
+          <span className="sol__say-dot" style={{ background: m.color }} />
+          <span className="sol__say-text">{task}</span>
+        </span>
+      )}
 
       <span className="sol__body" style={{ animationDelay: `${delay}s` }}>
         <span className="sol__av">
           <span className="sol__emoji">{session.emoji || '🤖'}</span>
           {active && <span className="sol__spark" aria-hidden><i /><i /><i /></span>}
+          {needsYou && <span className="sol__badge">{key === 'blocked' ? '✕' : '!'}</span>}
+          {key === 'review' && <span className="sol__badge sol__badge--ok">✓</span>}
         </span>
       </span>
       <span className="sol__shadow" aria-hidden />

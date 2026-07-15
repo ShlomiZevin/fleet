@@ -62,33 +62,22 @@ export default function DetailPanel({ session, onClose }) {
             </div>
           </header>
 
-          <div className="panel__meta">
-            <div><b>Task</b><span>{session.task || '—'}</span></div>
-            <div><b>Machine</b><span>{session.machine || '—'}</span></div>
-            <div><b>Last signal</b><span>{relTime(session.lastHeartbeat)}</span></div>
-            <div><b>Alias</b><span className="mono">{session.id}</span></div>
+          {/* TASK — the headline */}
+          <div className="panel__task">
+            <div className="panel__task-label">Working on</div>
+            <div className="panel__task-text">{session.task || '—'}</div>
+            {session.summaryShort && <div className="panel__task-sub">{session.summaryShort}</div>}
           </div>
 
-          {session.summaryShort && (
-            <section className="panel__sec">
-              <h3>Summary</h3>
-              <p className="panel__short">{session.summaryShort}</p>
-              {session.summaryLong && <p className="panel__long">{session.summaryLong}</p>}
-            </section>
-          )}
+          <div className="panel__meta panel__meta--slim">
+            <div><b>Last signal</b><span>{relTime(session.lastHeartbeat)}</span></div>
+            <div><b>Project</b><span>{session.project || '—'}</span></div>
+            <div><b>Machine</b><span>{session.machine || '—'}</span></div>
+          </div>
 
+          {/* HISTORY — the task trail, prominent */}
           <section className="panel__sec">
-            <div className="panel__handoffbar">
-              <h3>Handoff / takeover</h3>
-              <button className="btn btn--accent" onClick={() => copy(buildHandoff(session), 'handoff')}>
-                {copied === 'handoff' ? '✔ Copied' : '📋 Copy takeover prompt'}
-              </button>
-            </div>
-            <p className="panel__hint">Paste into a fresh session to inherit this unit's memory when it goes silent.</p>
-          </section>
-
-          <section className="panel__sec">
-            <h3>History <span className="panel__count">{history.length}</span></h3>
+            <h3>Task trail <span className="panel__count">{history.length}</span></h3>
             <ol className="timeline">
               {history.map((h, i) => (
                 <li key={i} className={`tl tl--${h.kind}`}>
@@ -102,6 +91,23 @@ export default function DetailPanel({ session, onClose }) {
               {!history.length && <li className="tl tl--empty">No history yet.</li>}
             </ol>
           </section>
+
+          {/* REATTACH — long brief tucked away, only needed when handing off */}
+          <details className="panel__reattach">
+            <summary>
+              <span>🔗 Reattach to another session</span>
+              <button className="btn btn--accent" onClick={(e) => { e.preventDefault(); copy(buildHandoff(session), 'handoff'); }}>
+                {copied === 'handoff' ? '✔ Copied' : '📋 Copy takeover prompt'}
+              </button>
+            </summary>
+            <p className="panel__hint">Paste into a fresh session to inherit this unit's full memory.</p>
+            {session.summaryLong && (
+              <div className="panel__brief">
+                <div className="panel__brief-label">Full brief</div>
+                <p className="panel__long">{session.summaryLong}</p>
+              </div>
+            )}
+          </details>
 
           <footer className="panel__foot">
             <button className="btn" onClick={() => { archiveSession(session.id); onClose(); }}>🗄 Archive unit</button>

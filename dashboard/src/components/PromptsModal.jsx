@@ -14,7 +14,9 @@ From now on, whenever your state changes, report it:
   node ${CLI} status <standby|learning|implementing|waiting_reply|review|blocked|done> --task "..." --note "..."
 
 And keep a living handoff summary so another session could take over:
-  node ${CLI} summary --short "<one line>" --long "<done / in progress / next / gotchas / key files>"`;
+  node ${CLI} summary --short "<one line>" --long "<done / in progress / next / gotchas / key files>"
+
+IMPORTANT: write your --task and every note in plain language a human instantly understands — the WHAT you accomplished, not the technical how. e.g. "Added crew-position assignment to the roster", NOT "ran migration 034, type-check clean".`;
 }
 
 function onboardPrompt(army) {
@@ -28,7 +30,9 @@ Now look back over EVERYTHING you've done in THIS conversation so far, and repor
 2) Capture your progress so you're replaceable if you disappear:
    node ${CLI} summary --short "<one-line what you own>" --long "<what's DONE, what's IN PROGRESS, NEXT steps, gotchas, key files>"
 
-Keep both updated as you go. If you finish or pause, set status to review or done. Statuses: standby, learning, implementing, waiting_reply, review, blocked, done.`;
+Keep both updated as you go. If you finish or pause, set status to review or done. Statuses: standby, learning, implementing, waiting_reply, review, blocked, done.
+
+IMPORTANT: write your --task and every note in plain language a human instantly understands — the WHAT you accomplished, not the technical how. e.g. "Fixed the flicker on the schedule screen", NOT "refactored useEffect deps, lint clean".`;
 }
 
 function PromptCard({ title, hint, text }) {
