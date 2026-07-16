@@ -58,26 +58,27 @@ technical fragment.
 
 **Valid statuses** (use these exact keys):
 
-| key             | means                                   |
-|-----------------|-----------------------------------------|
-| `standby`       | 🧍 Standing by · awaiting orders        |
-| `learning`      | 📚 Learning / researching                |
-| `implementing`  | ⚙️ Implementing / building               |
-| `waiting_reply` | 🙋 **Waiting for your reply** (needs Shlomi) |
-| `review`        | ✅ Finished — waiting for review         |
-| `blocked`       | ⛔ Blocked / stuck                       |
-| `done`          | 🏁 Fully done                            |
-
-> `dead` exists but you never set it — the dashboard marks a unit "went silent" 👻 automatically
-> if it hasn't pinged in ~45 minutes.
+| key             | means                                                        |
+|-----------------|--------------------------------------------------------------|
+| `standby`       | 🧍 Standing by — all clear & approved, awaiting Shlomi's GO to start |
+| `brainstorming` | 💭 Thinking together — exploring, asking, planning (not building yet) |
+| `waiting_reply` | 🙋 **Waiting for your reply** — asked Shlomi something, idle until he answers |
+| `implementing`  | ⚙️ Actively building                                          |
+| `review`        | ✅ Finished implementing — waiting for Shlomi to review       |
+| `stuck`         | 🚧 Stopped mid-work — hit a wall / error, needs a hand        |
+| `done`          | 🏁 Reviewed, approved, complete                              |
 
 **When to switch:**
-- Told to research/explore → `learning`
-- Writing code/making changes → `implementing`
-- You asked Shlomi a question and are waiting → `waiting_reply`
-- Work finished, awaiting his review/approval → `review`
-- Stuck on something out of your control → `blocked`
-- Idle, nothing assigned → `standby`
+- Approved and ready, just waiting for the go → `standby`
+- Hashing things out with Shlomi, exploring or asking questions before building → `brainstorming`
+- You asked Shlomi something and can't proceed until he replies → `waiting_reply`
+- Writing code / making changes → `implementing`
+- Finished the work, awaiting his review → `review`
+- Got stuck in the middle and need help → `stuck`
+- Reviewed and fully wrapped → `done`
+
+> There is no "silent"/dead status — a unit can stand by for days. The dashboard just shows a small
+> "last active" badge (e.g. `3h`, `2d`) so Shlomi can see how long since you last reported.
 
 ---
 

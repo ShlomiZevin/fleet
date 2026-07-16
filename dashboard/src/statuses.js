@@ -1,24 +1,35 @@
 // Canonical fleet statuses — keys must match the CLI (fleet.mjs STATUSES).
 export const STATUS = {
-  standby:       { label: 'Standing by',        sub: 'awaiting orders',        emoji: '🧍', color: '#5b6b7d', anim: 'breathe' },
-  learning:      { label: 'Learning',           sub: 'researching',            emoji: '📚', color: '#a78bfa', anim: 'think'   },
-  implementing:  { label: 'Implementing',       sub: 'building',               emoji: '⚙️', color: '#34d399', anim: 'work'    },
-  waiting_reply: { label: 'Waiting for you',    sub: 'needs your reply',       emoji: '🙋', color: '#fb923c', anim: 'alert'   },
-  review:        { label: 'Ready for review',   sub: 'finished — review me',   emoji: '✅', color: '#22d3ee', anim: 'done'    },
-  blocked:       { label: 'Blocked',            sub: 'stuck',                  emoji: '⛔', color: '#f87171', anim: 'shake'   },
-  done:          { label: 'Done',               sub: 'complete',               emoji: '🏁', color: '#6b7280', anim: 'idle'    },
+  standby:       { label: 'Standing by',      sub: 'approved — awaiting your go', emoji: '🧍', color: '#5b6b7d', anim: 'breathe' },
+  brainstorming: { label: 'Brainstorming',    sub: 'thinking together',           emoji: '💭', color: '#a78bfa', anim: 'think'   },
+  waiting_reply: { label: 'Waiting for you',  sub: 'needs your reply',             emoji: '🙋', color: '#fb923c', anim: 'alert'   },
+  implementing:  { label: 'Implementing',     sub: 'building',                     emoji: '⚙️', color: '#34d399', anim: 'work'    },
+  review:        { label: 'Ready for review', sub: 'finished — review me',         emoji: '✅', color: '#22d3ee', anim: 'done'    },
+  stuck:         { label: 'Stuck',            sub: 'hit a wall — needs a hand',    emoji: '🚧', color: '#f87171', anim: 'shake'   },
+  done:          { label: 'Done',             sub: 'complete',                     emoji: '🏁', color: '#6b7280', anim: 'idle'    },
 };
 
-export const STATUS_ORDER = ['waiting_reply', 'review', 'blocked', 'implementing', 'learning', 'standby', 'done'];
+// attention-first ordering (used for sorting + filter-chip order)
+export const STATUS_ORDER = ['waiting_reply', 'stuck', 'review', 'implementing', 'brainstorming', 'standby', 'done'];
+
+// statuses that mean "a human is needed"
+export const NEEDS_YOU = ['waiting_reply', 'stuck'];
+
+// old keys → new (so existing units keep displaying correctly)
+const ALIASES = { learning: 'brainstorming', blocked: 'stuck', dead: 'standby' };
+
+export function normStatus(v) {
+  const k = ALIASES[v] || v;
+  return STATUS[k] ? k : 'standby';
+}
 
 // A unit is exactly the status it reported — no auto "silent"/dead.
-// Sessions can sit on standby for days awaiting orders; that's normal, not dead.
 export function effectiveStatus(s) {
-  return STATUS[s.status] ? s.status : 'standby';
+  return normStatus(s.status);
 }
 
 export function meta(key) {
-  return STATUS[key] || STATUS.standby;
+  return STATUS[normStatus(key)] || STATUS.standby;
 }
 
 export function relTime(ts) {

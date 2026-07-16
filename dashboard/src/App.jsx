@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { watchSessions } from './firebase.js';
-import { STATUS, effectiveStatus, meta, STATUS_ORDER } from './statuses.js';
+import { STATUS, effectiveStatus, meta, STATUS_ORDER, NEEDS_YOU } from './statuses.js';
 import AgentUnit from './components/AgentUnit.jsx';
 import Soldier from './components/Soldier.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
@@ -84,7 +84,7 @@ export default function App() {
         </button>
         {armies.map((a) => {
           const n = active.filter((s) => (s.army || 'unassigned') === a).length;
-          const needs = active.filter((s) => (s.army || 'unassigned') === a && ['waiting_reply', 'blocked'].includes(effectiveStatus(s))).length;
+          const needs = active.filter((s) => (s.army || 'unassigned') === a && NEEDS_YOU.includes(effectiveStatus(s))).length;
           return (
             <button key={a} className={`atab ${armyFilter === a ? 'on' : ''}`} onClick={() => setArmyFilter(a)}>
               <span className="atab__flag">🚩</span> {a} <span className="atab__n">{n}</span>
@@ -101,7 +101,7 @@ export default function App() {
         </button>
         {STATUS_ORDER.filter((k) => counts[k]).map((k) => {
           const m = STATUS[k];
-          const attn = k === 'waiting_reply' || k === 'blocked';
+          const attn = NEEDS_YOU.includes(k);
           return (
             <button key={k}
               className={`schip ${statusFilter === k ? 'on' : ''} ${attn ? 'schip--attn' : ''}`}

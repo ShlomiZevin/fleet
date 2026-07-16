@@ -24,7 +24,9 @@ const API_KEY = 'AIzaSyB90ncysHNU-fqHfe9dEudVR2sweXQGM90';
 const COLLECTION = 'fleet_sessions';
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${COLLECTION}`;
 
-const STATUSES = ['standby', 'learning', 'implementing', 'waiting_reply', 'review', 'blocked', 'done', 'dead'];
+const STATUSES = ['standby', 'brainstorming', 'implementing', 'waiting_reply', 'review', 'stuck', 'done'];
+// back-compat: accept old keys and map them to the new ones
+const STATUS_ALIASES = { learning: 'brainstorming', blocked: 'stuck', dead: 'standby' };
 const POINTER = '.fleet-session.json'; // written in cwd on register
 
 // ---------- tiny arg parser ----------
@@ -195,7 +197,7 @@ async function cmdRegister(flags) {
 async function cmdStatus(positional, flags) {
   const id = resolveId(flags);
   if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
-  const status = positional[0];
+  const status = STATUS_ALIASES[positional[0]] || positional[0];
   if (!STATUSES.includes(status)) {
     console.error(`status must be one of: ${STATUSES.join(', ')}`); process.exit(1);
   }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { STATUS, STATUS_ORDER, meta, effectiveStatus, relTime } from '../statuses.js';
+import { STATUS, STATUS_ORDER, meta, effectiveStatus, normStatus, relTime } from '../statuses.js';
 import { archiveSession, updateSession } from '../firebase.js';
 
 const CLI_PATH = 'c:/workspace/fleet/fleet.mjs';
@@ -45,7 +45,7 @@ export default function DetailPanel({ session, onClose }) {
   const startEdit = () => setForm({
     emoji: session.emoji || '🤖',
     displayName: session.displayName || '',
-    status: session.status || 'standby',
+    status: normStatus(session.status),
     army: session.army || '',
     project: session.project || '',
     task: session.task || '',

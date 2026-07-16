@@ -25,7 +25,7 @@ Register from this project's folder:
   node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --status standby
 
 Then wait for my next message. From now on, reporting to the fleet is a standing part of your job in this session:
-- whenever your state changes, set it: node ${CLI} status <standby|learning|implementing|waiting_reply|review|blocked|done> --task "<plain-language what you're doing>"
+- whenever your state changes, set it: node ${CLI} status <standby|brainstorming|implementing|waiting_reply|review|stuck|done> --task "<plain-language what you're doing>"
 - log each finished feature the moment it's done: node ${CLI} note "<plain language — the WHAT, not the technical how>"
 - keep a handoff summary current: node ${CLI} summary --short "..." --long "..."
 The board shows your last 3 notes as "Latest progress", so keep them meaningful.
@@ -41,7 +41,7 @@ function onboardPrompt(army, name) {
 Use the NAME at the bottom as your codename (the concept of what you're doing). Then look over EVERYTHING you've done in THIS conversation and report your real current state:
 
 1) Register with a status that matches what you're doing right now:
-   node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --task "<your current task>" --status <standby|learning|implementing|waiting_reply|review|blocked|done>
+   node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --task "<your current task>" --status <standby|brainstorming|implementing|waiting_reply|review|stuck|done>
 
 2) Capture progress so you're replaceable if you disappear:
    node ${CLI} summary --short "<one-line what you own>" --long "<what's DONE, IN PROGRESS, NEXT, gotchas, key files>"

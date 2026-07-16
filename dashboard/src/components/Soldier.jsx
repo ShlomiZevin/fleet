@@ -7,8 +7,8 @@ import { meta, effectiveStatus, relShort } from '../statuses.js';
 export default function Soldier({ session, index = 0, onClick, selected }) {
   const key = effectiveStatus(session);
   const m = meta(key);
-  const needsYou = key === 'waiting_reply' || key === 'blocked';
-  const active = key === 'implementing' || key === 'learning';
+  const needsYou = key === 'waiting_reply' || key === 'stuck';
+  const active = key === 'implementing' || key === 'brainstorming';
   const dead = key === 'dead';
   const delay = (index % 7) * 0.18; // stagger idle bob so they feel alive, not synced
   const task = session.task || '';
@@ -39,7 +39,7 @@ export default function Soldier({ session, index = 0, onClick, selected }) {
         <span className="sol__av">
           <span className="sol__emoji">{session.emoji || '🤖'}</span>
           {active && <span className="sol__spark" aria-hidden><i /><i /><i /></span>}
-          {needsYou && <span className="sol__badge">{key === 'blocked' ? '✕' : '!'}</span>}
+          {needsYou && <span className="sol__badge">{key === 'stuck' ? '✕' : '!'}</span>}
           {key === 'review' && <span className="sol__badge sol__badge--ok">✓</span>}
           <span className="sol__ago" title="last active">{relShort(session.lastHeartbeat)}</span>
         </span>

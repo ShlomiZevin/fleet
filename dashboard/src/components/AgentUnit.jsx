@@ -5,8 +5,8 @@ import { meta, effectiveStatus, relTime } from '../statuses.js';
 export default function AgentUnit({ session, onClick, selected }) {
   const key = effectiveStatus(session);
   const m = meta(key);
-  const needsYou = key === 'waiting_reply' || key === 'blocked';
-  const active = key === 'implementing' || key === 'learning';
+  const needsYou = key === 'waiting_reply' || key === 'stuck';
+  const active = key === 'implementing' || key === 'brainstorming';
 
   return (
     <motion.button
