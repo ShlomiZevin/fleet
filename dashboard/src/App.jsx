@@ -147,8 +147,9 @@ function ArmyView({ units, selectedId, onPick }) {
     if (!camps.has(a)) camps.set(a, []);
     camps.get(a).push(s);
   }
+  // most recently active first — so whoever just replied/updated sits at the front
   for (const arr of camps.values()) {
-    arr.sort((a, b) => STATUS_ORDER.indexOf(effectiveStatus(a)) - STATUS_ORDER.indexOf(effectiveStatus(b)));
+    arr.sort((a, b) => (b.lastHeartbeat || 0) - (a.lastHeartbeat || 0));
   }
   return (
     <>
