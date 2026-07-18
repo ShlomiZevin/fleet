@@ -421,11 +421,14 @@ button { font-family: inherit; cursor: pointer; }
 .edit__add:hover { color: var(--text); border-color: var(--accent); }
 
 .panel__approve { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px;
-  background: color-mix(in srgb, #22d3ee 12%, var(--panel)); border: 1px solid color-mix(in srgb, #22d3ee 42%, transparent); border-radius: 14px; padding: 13px 15px; }
+  background: color-mix(in srgb, #10b981 10%, var(--panel)); border: 1px solid color-mix(in srgb, #10b981 38%, transparent); border-radius: 14px; padding: 13px 15px; }
 .panel__approve-t { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
 .panel__approve-s { font-size: 12px; color: var(--muted); line-height: 1.4; }
-.panel__approve-btn { white-space: nowrap; padding: 11px 18px; font-size: 14px; background: #10b981; border-color: #10b981; color: #04121a; }
-.panel__approve-btn:hover { background: #34d399; border-color: #34d399; }
+.panel__approve-btn { white-space: nowrap; padding: 10px 18px; font-size: 13.5px; font-weight: 700; border-radius: 10px;
+  color: #10b981; background: color-mix(in srgb, #10b981 14%, transparent);
+  border: 1px solid color-mix(in srgb, #10b981 48%, transparent);
+  transition: background .15s, color .15s, border-color .15s; }
+.panel__approve-btn:hover { background: #10b981; color: #04121a; border-color: #10b981; }
 
 /* quick-approve pill on soldiers / unit cards (review only) — flat, ghost, fills on hover */
 .approve-pill { margin-top: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
