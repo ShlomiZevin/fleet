@@ -26,3 +26,10 @@ export function archiveSession(id) {
 export function updateSession(id, patch) {
   return updateDoc(doc(db, 'fleet_sessions', id), { ...patch, updatedAt: Date.now() });
 }
+
+// Approve a "ready for review" unit from the screen → back to standby.
+// The session is NOT notified; this is a dashboard-side state change.
+export function approveSession(session) {
+  const history = [...(session.history || []), { ts: Date.now(), text: '✔ Approved — back to standby', kind: 'status' }];
+  return updateSession(session.id, { status: 'standby', task: '', history, updatedAt: Date.now() });
+}

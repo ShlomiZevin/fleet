@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { meta, effectiveStatus, relTime } from '../statuses.js';
+import { approveSession } from '../firebase.js';
 
 export default function AgentUnit({ session, onClick, selected }) {
   const key = effectiveStatus(session);
@@ -42,6 +43,14 @@ export default function AgentUnit({ session, onClick, selected }) {
       </div>
 
       {session.task ? <div className="unit__task">{session.task}</div> : <div className="unit__task unit__task--muted">{m.sub}</div>}
+
+      {key === 'review' && (
+        <span className="approve-pill approve-pill--full" role="button" tabIndex={0} title="Approve → standby"
+          onClick={(e) => { e.stopPropagation(); approveSession(session); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); approveSession(session); } }}>
+          ✔ Approve
+        </span>
+      )}
 
       <div className="unit__foot">
         <span className="unit__beat">{relTime(session.lastHeartbeat)}</span>

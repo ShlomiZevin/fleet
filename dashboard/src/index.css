@@ -412,6 +412,15 @@ button { font-family: inherit; cursor: pointer; }
 .panel__approve-btn { white-space: nowrap; padding: 11px 18px; font-size: 14px; background: #10b981; border-color: #10b981; color: #04121a; }
 .panel__approve-btn:hover { background: #34d399; border-color: #34d399; }
 
+/* quick-approve pill on soldiers / unit cards (review only) */
+.approve-pill { margin-top: 8px; font-size: 11px; font-weight: 800; color: #04121a; background: #10b981;
+  border: 1px solid #10b981; padding: 5px 13px; border-radius: 20px; cursor: pointer; letter-spacing: .01em;
+  box-shadow: 0 3px 12px -4px #10b981; transition: transform .1s, background .15s; animation: approveglow 2.4s ease-in-out infinite; }
+.approve-pill:hover { background: #34d399; border-color: #34d399; transform: translateY(-1px); }
+.approve-pill:active { transform: scale(.95); }
+.approve-pill--full { align-self: stretch; text-align: center; margin-top: 4px; }
+@keyframes approveglow { 0%,100%{ box-shadow: 0 3px 12px -5px #10b981 } 50%{ box-shadow: 0 4px 18px -3px #10b981 } }
+
 .panel__meta--slim { grid-template-columns: repeat(3, 1fr); }
 
 .panel__reattach { border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px; margin-bottom: 22px; background: var(--panel); }

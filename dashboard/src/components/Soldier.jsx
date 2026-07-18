@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { meta, effectiveStatus, relShort } from '../statuses.js';
+import { approveSession } from '../firebase.js';
 
 // A single "soldier" standing in the army formation, with a floating
 // "currently working on" speech bubble above its head.
@@ -49,6 +50,13 @@ export default function Soldier({ session, index = 0, onClick, selected }) {
       <span className="sol__state" style={{ color: m.color }}>
         <span className="sol__state-dot" />{m.emoji} {m.label}
       </span>
+      {key === 'review' && (
+        <span className="approve-pill" role="button" tabIndex={0} title="Approve → standby"
+          onClick={(e) => { e.stopPropagation(); approveSession(session); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); approveSession(session); } }}>
+          ✔ Approve
+        </span>
+      )}
     </motion.button>
   );
 }
