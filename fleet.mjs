@@ -241,6 +241,28 @@ async function cmdBeat(flags) {
   console.log(`💓 ${id}`);
 }
 
+// A research / prep deliverable — a breakdown Shlomi reads and reviews.
+async function cmdReport(positional, flags) {
+  const id = resolveId(flags);
+  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const patch = { updatedAt: now(), lastHeartbeat: now() };
+  if (flags.clear) { patch.report = ''; patch.reportTitle = ''; }
+  if (flags.title && flags.title !== true) patch.reportTitle = String(flags.title);
+  let text = '';
+  if (flags.file && flags.file !== true) {
+    try { text = fs.readFileSync(String(flags.file), 'utf8'); }
+    catch { console.error(`can't read file: ${flags.file}`); process.exit(1); }
+  } else {
+    text = positional.filter((s) => s && s !== true).join(' ');
+  }
+  if (text) patch.report = text;
+  if (!('report' in patch) && !('reportTitle' in patch)) {
+    console.error('report needs text: fleet report "your findings…"  [--title "..."] [--file path] [--clear]'); process.exit(1);
+  }
+  await patchDoc(id, patch);
+  console.log(`✔ report updated for ${id}${patch.report ? ` (${patch.report.length} chars)` : ''}`);
+}
+
 // Structured "how to check" — the steps Shlomi follows to verify the latest work.
 async function cmdCheck(positional, flags) {
   const id = resolveId(flags);
@@ -340,6 +362,7 @@ function usage() {
   status    <${STATUSES.join('|')}> [--task "..."] [--note "..."]
   note      "free text"            append a history entry (+ heartbeat)
   summary   --short "..." [--long "..."]
+  report    "your findings…"       a research/prep deliverable to review (+ --title, --file path, --clear)
   check     "step 1" "step 2" …    how to verify your latest work (+ --note "how to run it", --clear)
   beat                             heartbeat only (I'm still alive)
   done      [--note "..."]
@@ -360,6 +383,7 @@ async function main() {
       case 'register': await cmdRegister(flags); break;
       case 'status': await cmdStatus(positional, flags); break;
       case 'note': await cmdNote(positional, flags); break;
+      case 'report': await cmdReport(positional, flags); break;
       case 'check': await cmdCheck(positional, flags); break;
       case 'summary': await cmdSummary(flags); break;
       case 'beat': case 'heartbeat': await cmdBeat(flags); break;

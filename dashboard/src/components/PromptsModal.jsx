@@ -28,6 +28,7 @@ Then wait for my next message. From now on, reporting to the fleet is a standing
 - whenever your state changes, set it: node ${CLI} status <standby|brainstorming|implementing|waiting_reply|review|stuck|done> --task "<plain-language what you're doing>"
 - log each finished feature the moment it's done: node ${CLI} note "<plain language — the WHAT, not the technical how>"
 - keep a handoff summary current: node ${CLI} summary --short "..." --long "..."
+- if I asked you to RESEARCH/prepare something (not build), deliver a report I read on the board: node ${CLI} report --title "..." "your findings, options, recommendation, open questions"
 - when you finish something to verify, set status review AND post how to check it: node ${CLI} check --note "how to run it" "Step 1" "Step 2" "Expected result"
 The board shows your last 3 notes as "Latest progress", so keep them meaningful.
 
@@ -50,7 +51,10 @@ Use the NAME at the bottom as your codename (the concept of what you're doing). 
 3) Rebuild your recent task trail — log the last few completed features as separate notes (most recent last):
    node ${CLI} note "Built the X"
 
-4) When you finish something I should verify (status review), post how to check it — structured steps I can follow without reading code:
+4) If I asked you to research/prepare something, deliver a report I read on the board:
+   node ${CLI} report --title "..." "findings, options, a recommendation, open questions"
+
+5) When you finish something I should verify (status review), post how to check it — structured steps I can follow without reading code:
    node ${CLI} check --note "how to run it" "Step 1" "Step 2" "Expected result"
 
 Keep everything updated as you go. Write --task and every note in plain language (the WHAT, not the technical how) — the board shows your last 3 notes as "Latest progress".

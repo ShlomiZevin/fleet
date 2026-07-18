@@ -59,6 +59,8 @@ export default function DetailPanel({ session, onClose }) {
     task: session.task || '',
     summaryShort: session.summaryShort || '',
     summaryLong: session.summaryLong || '',
+    reportTitle: session.reportTitle || '',
+    report: session.report || '',
     checkNote: session.checkNote || '',
     checkSteps: [...(session.checkSteps || [])],
     history: [...(session.history || [])],
@@ -69,6 +71,7 @@ export default function DetailPanel({ session, onClose }) {
       emoji: form.emoji, displayName: form.displayName, status: form.status,
       army: form.army || 'unassigned', project: form.project, task: form.task,
       summaryShort: form.summaryShort, summaryLong: form.summaryLong,
+      reportTitle: form.reportTitle, report: form.report,
       checkNote: form.checkNote, checkSteps: form.checkSteps.filter((s) => s.trim()),
       history: form.history,
     });
@@ -112,6 +115,14 @@ export default function DetailPanel({ session, onClose }) {
                 <div className="panel__task-text">{session.task || '—'}</div>
                 {session.summaryShort && <div className="panel__task-sub">{session.summaryShort}</div>}
               </div>
+
+              {/* REPORT — a research / prep deliverable to read & review */}
+              {session.report && (
+                <section className="panel__report">
+                  <div className="panel__report-head">📋 {session.reportTitle || 'Report'}</div>
+                  <div className="panel__report-body">{session.report}</div>
+                </section>
+              )}
 
               {/* HOW TO CHECK — structured verification steps for the latest work */}
               {(statusKey === 'review' || (session.checkSteps && session.checkSteps.length)) && (
@@ -241,6 +252,13 @@ export default function DetailPanel({ session, onClose }) {
               </label>
               <label className="edit__f"><span>Long summary (for reattach)</span>
                 <textarea rows={4} value={form.summaryLong} onChange={(e) => set('summaryLong', e.target.value)} />
+              </label>
+
+              <label className="edit__f"><span>Report title (optional)</span>
+                <input value={form.reportTitle} onChange={(e) => set('reportTitle', e.target.value)} placeholder="e.g. Payment-provider comparison" />
+              </label>
+              <label className="edit__f"><span>Report / findings (research deliverable)</span>
+                <textarea rows={6} value={form.report} onChange={(e) => set('report', e.target.value)} placeholder="The breakdown / summary you asked the unit to prepare…" />
               </label>
 
               <label className="edit__f"><span>How to check — intro (optional)</span>

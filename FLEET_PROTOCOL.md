@@ -133,6 +133,33 @@ Update the long summary especially before you expect to stop or when you hit a m
 
 ---
 
+## 4a. Deliver a research / prep REPORT (when Shlomi asks you to look into something)
+
+When Shlomi asks you to **research, investigate, compare, or prepare** something (not build it),
+the deliverable is a **report he reads on the dashboard** — not code, not a handoff summary. Post it:
+
+```
+node c:/workspace/fleet/fleet.mjs report --title "Payment providers comparison" "
+Recommendation: Stripe.
+
+Options considered:
+- Stripe — best docs, 2.9%+₪1, instant onboarding. Best fit.
+- Tranzila — local, cheaper fees, weaker API.
+- PayPal — familiar, higher fees, worse UX.
+
+Why Stripe: fastest to integrate, subscriptions built-in, strong fraud tools.
+Open question: do we need local ILS settlement? If yes, revisit Tranzila.
+"
+```
+
+- Write it for **Shlomi to read and decide** — findings, options, a recommendation, open questions.
+- Use `--title` for the headline. For a long report, `--file path.md` loads it from a file.
+- This is different from `summary` (that's a handoff brief for a replacement session). The **report**
+  is your actual deliverable. Pair it with `status review` so he knows it's ready to read.
+- `--clear` empties it.
+
+---
+
 ## 4b. Report HOW TO CHECK your work (do this before `review`)
 
 When you finish something Shlomi should verify, post **structured steps he can follow** to check
