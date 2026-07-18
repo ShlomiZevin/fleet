@@ -35,12 +35,20 @@ export default function DetailPanel({ session, onClose }) {
   const [form, setForm] = useState(null); // non-null == editing
 
   const editing = !!form;
-  const m = meta(effectiveStatus(session));
+  const statusKey = effectiveStatus(session);
+  const m = meta(statusKey);
   const trail = [...(session.history || [])].reverse(); // newest first
   const latest = trail.slice(0, 3);
   const earlier = trail.slice(3);
 
   const copy = (text, tag) => navigator.clipboard.writeText(text).then(() => { setCopied(tag); setTimeout(() => setCopied(''), 1600); });
+
+  // Approve a "ready for review" unit straight from the screen → back to standby.
+  // The session is NOT notified; this is a dashboard-side state change.
+  const approve = () => {
+    const history = [...(session.history || []), { ts: Date.now(), text: '✔ Approved — back to standby', kind: 'status' }];
+    updateSession(session.id, { status: 'standby', task: '', history, updatedAt: Date.now() });
+  };
 
   const startEdit = () => setForm({
     emoji: session.emoji || '🤖',
@@ -98,6 +106,17 @@ export default function DetailPanel({ session, onClose }) {
                 <div className="panel__task-text">{session.task || '—'}</div>
                 {session.summaryShort && <div className="panel__task-sub">{session.summaryShort}</div>}
               </div>
+
+              {/* one-click approve for units awaiting review */}
+              {statusKey === 'review' && (
+                <div className="panel__approve">
+                  <div className="panel__approve-main">
+                    <div className="panel__approve-t">✅ Ready for your review</div>
+                    <div className="panel__approve-s">Approve to send it back to standby. The session isn't notified.</div>
+                  </div>
+                  <button className="btn btn--accent panel__approve-btn" onClick={approve}>✔ Approve</button>
+                </div>
+              )}
 
               <div className="panel__meta panel__meta--slim">
                 <div><b>Last signal</b><span>{relTime(session.lastHeartbeat)}</span></div>

@@ -405,6 +405,13 @@ button { font-family: inherit; cursor: pointer; }
 .panel__task-text { font-size: 16.5px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
 .panel__task-sub { font-size: 12.5px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
 
+.panel__approve { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px;
+  background: color-mix(in srgb, #22d3ee 12%, var(--panel)); border: 1px solid color-mix(in srgb, #22d3ee 42%, transparent); border-radius: 14px; padding: 13px 15px; }
+.panel__approve-t { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
+.panel__approve-s { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.panel__approve-btn { white-space: nowrap; padding: 11px 18px; font-size: 14px; background: #10b981; border-color: #10b981; color: #04121a; }
+.panel__approve-btn:hover { background: #34d399; border-color: #34d399; }
+
 .panel__meta--slim { grid-template-columns: repeat(3, 1fr); }
 
 .panel__reattach { border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px; margin-bottom: 22px; background: var(--panel); }
