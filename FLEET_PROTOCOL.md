@@ -133,6 +133,28 @@ Update the long summary especially before you expect to stop or when you hit a m
 
 ---
 
+## 4b. Report HOW TO CHECK your work (do this before `review`)
+
+When you finish something Shlomi should verify, post **structured steps he can follow** to check
+the latest development — so he can actually try it, then approve from the dashboard. Do this
+**whenever you move to `review`.**
+
+```
+node c:/workspace/fleet/fleet.mjs check \
+  --note "run `npm run dev`, open http://localhost:3000" \
+  "Open the Crew screen" \
+  "Add a member and assign the 'lead' position" \
+  "Confirm the position shows on the roster and persists after refresh"
+```
+
+- Each quoted argument is **one step**, in order. `--note` is an optional intro (how to run it).
+- Write steps a human can follow **without reading code** — click here, type this, expect that.
+- Keep them about **the last development** (what you just built), not the whole app.
+- `--clear` wipes them. These show up as "🔍 How to check this" on Shlomi's dashboard, right next
+  to the Approve button.
+
+---
+
 ## 5. Heartbeat
 
 Any `status`, `note`, or `summary` command refreshes your heartbeat. If you're alive but quiet

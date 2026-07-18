@@ -59,6 +59,8 @@ export default function DetailPanel({ session, onClose }) {
     task: session.task || '',
     summaryShort: session.summaryShort || '',
     summaryLong: session.summaryLong || '',
+    checkNote: session.checkNote || '',
+    checkSteps: [...(session.checkSteps || [])],
     history: [...(session.history || [])],
   });
 
@@ -67,6 +69,7 @@ export default function DetailPanel({ session, onClose }) {
       emoji: form.emoji, displayName: form.displayName, status: form.status,
       army: form.army || 'unassigned', project: form.project, task: form.task,
       summaryShort: form.summaryShort, summaryLong: form.summaryLong,
+      checkNote: form.checkNote, checkSteps: form.checkSteps.filter((s) => s.trim()),
       history: form.history,
     });
     setForm(null);
@@ -75,6 +78,9 @@ export default function DetailPanel({ session, onClose }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setHist = (i, v) => setForm((f) => { const h = [...f.history]; h[i] = { ...h[i], text: v }; return { ...f, history: h }; });
   const delHist = (i) => setForm((f) => ({ ...f, history: f.history.filter((_, j) => j !== i) }));
+  const setCheck = (i, v) => setForm((f) => { const c = [...f.checkSteps]; c[i] = v; return { ...f, checkSteps: c }; });
+  const delCheck = (i) => setForm((f) => ({ ...f, checkSteps: f.checkSteps.filter((_, j) => j !== i) }));
+  const addCheck = () => setForm((f) => ({ ...f, checkSteps: [...f.checkSteps, ''] }));
 
   return (
     <AnimatePresence>
@@ -106,6 +112,24 @@ export default function DetailPanel({ session, onClose }) {
                 <div className="panel__task-text">{session.task || '—'}</div>
                 {session.summaryShort && <div className="panel__task-sub">{session.summaryShort}</div>}
               </div>
+
+              {/* HOW TO CHECK — structured verification steps for the latest work */}
+              {(statusKey === 'review' || (session.checkSteps && session.checkSteps.length)) && (
+                <section className="panel__check">
+                  <div className="panel__check-head">🔍 How to check this</div>
+                  {session.checkNote && <p className="panel__check-note">{session.checkNote}</p>}
+                  {session.checkSteps && session.checkSteps.length ? (
+                    <ol className="checklist">
+                      {session.checkSteps.map((s, i) => (
+                        <li key={i} className="checklist__item">
+                          <span className="checklist__n">{i + 1}</span>
+                          <span className="checklist__t">{s}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : <p className="panel__hint">No check steps posted yet — the unit should run <code>fleet check …</code>.</p>}
+                </section>
+              )}
 
               {/* one-click approve for units awaiting review */}
               {statusKey === 'review' && (
@@ -218,6 +242,22 @@ export default function DetailPanel({ session, onClose }) {
               <label className="edit__f"><span>Long summary (for reattach)</span>
                 <textarea rows={4} value={form.summaryLong} onChange={(e) => set('summaryLong', e.target.value)} />
               </label>
+
+              <label className="edit__f"><span>How to check — intro (optional)</span>
+                <input value={form.checkNote} onChange={(e) => set('checkNote', e.target.value)} placeholder="e.g. run npm dev, open localhost:3000" />
+              </label>
+              <div className="edit__f">
+                <span>How to check — steps ({form.checkSteps.length})</span>
+                <div className="edit__hist">
+                  {form.checkSteps.map((s, i) => (
+                    <div key={i} className="edit__histrow">
+                      <input value={s} onChange={(e) => setCheck(i, e.target.value)} placeholder={`Step ${i + 1}`} />
+                      <button className="edit__del" title="Delete" onClick={() => delCheck(i)}>✕</button>
+                    </div>
+                  ))}
+                  <button className="edit__add" onClick={addCheck}>＋ Add step</button>
+                </div>
+              </div>
 
               <div className="edit__f">
                 <span>Task trail ({form.history.length})</span>

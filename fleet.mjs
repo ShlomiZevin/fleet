@@ -241,6 +241,22 @@ async function cmdBeat(flags) {
   console.log(`💓 ${id}`);
 }
 
+// Structured "how to check" — the steps Shlomi follows to verify the latest work.
+async function cmdCheck(positional, flags) {
+  const id = resolveId(flags);
+  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const patch = { updatedAt: now(), lastHeartbeat: now() };
+  if (flags.clear) { patch.checkSteps = []; patch.checkNote = ''; }
+  const steps = positional.filter((s) => s && s !== true);
+  if (steps.length) patch.checkSteps = steps;
+  if (flags.note && flags.note !== true) patch.checkNote = String(flags.note);
+  if (!('checkSteps' in patch) && !('checkNote' in patch)) {
+    console.error('check needs steps: fleet check "Open X" "Click Y" "Verify Z"  [--note "how to run it"] [--clear]'); process.exit(1);
+  }
+  await patchDoc(id, patch);
+  console.log(`✔ how-to-check updated for ${id}${patch.checkSteps ? ` (${patch.checkSteps.length} steps)` : ''}`);
+}
+
 async function cmdDone(flags) {
   const id = resolveId(flags);
   if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
@@ -324,6 +340,7 @@ function usage() {
   status    <${STATUSES.join('|')}> [--task "..."] [--note "..."]
   note      "free text"            append a history entry (+ heartbeat)
   summary   --short "..." [--long "..."]
+  check     "step 1" "step 2" …    how to verify your latest work (+ --note "how to run it", --clear)
   beat                             heartbeat only (I'm still alive)
   done      [--note "..."]
   list                             list all active sessions
@@ -343,6 +360,7 @@ async function main() {
       case 'register': await cmdRegister(flags); break;
       case 'status': await cmdStatus(positional, flags); break;
       case 'note': await cmdNote(positional, flags); break;
+      case 'check': await cmdCheck(positional, flags); break;
       case 'summary': await cmdSummary(flags); break;
       case 'beat': case 'heartbeat': await cmdBeat(flags); break;
       case 'done': await cmdDone(flags); break;
