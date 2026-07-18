@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { STATUS, STATUS_ORDER, meta, effectiveStatus, normStatus, relTime } from '../statuses.js';
 import { archiveSession, updateSession } from '../firebase.js';
+
+const MD_COMPONENTS = {
+  table: (props) => <div className="md-tablewrap"><table {...props} /></div>,
+  a: (props) => <a {...props} target="_blank" rel="noreferrer" />,
+};
 
 const CLI_PATH = 'c:/workspace/fleet/fleet.mjs';
 const EDITABLE_STATUSES = STATUS_ORDER.filter((k) => k !== 'dead'); // 'dead' is auto, not set by hand
@@ -33,6 +40,7 @@ Then set your status and keep the summary + task trail current as you go.`;
 export default function DetailPanel({ session, onClose }) {
   const [copied, setCopied] = useState('');
   const [form, setForm] = useState(null); // non-null == editing
+  const [reportOpen, setReportOpen] = useState(false);
 
   const editing = !!form;
   const statusKey = effectiveStatus(session);
@@ -119,8 +127,13 @@ export default function DetailPanel({ session, onClose }) {
               {/* REPORT — a research / prep deliverable to read & review */}
               {session.report && (
                 <section className="panel__report">
-                  <div className="panel__report-head">📋 {session.reportTitle || 'Report'}</div>
-                  <div className="panel__report-body">{session.report}</div>
+                  <div className="panel__report-head">
+                    <span>📋 {session.reportTitle || 'Report'}</span>
+                    <button className="report-expand" onClick={() => setReportOpen(true)}>⤢ Expand</button>
+                  </div>
+                  <div className="panel__report-body md" onClick={() => setReportOpen(true)} title="Click to expand">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD_COMPONENTS}>{session.report}</ReactMarkdown>
+                  </div>
                 </section>
               )}
 
@@ -300,6 +313,31 @@ export default function DetailPanel({ session, onClose }) {
             </div>
           )}
         </motion.aside>
+
+        <AnimatePresence>
+          {reportOpen && session.report && (
+            <motion.div className="reportmodal-scrim" onClick={(e) => { e.stopPropagation(); setReportOpen(false); }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.div className="reportmodal" onClick={(e) => e.stopPropagation()}
+                initial={{ scale: 0.96, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 28 }}>
+                <div className="reportmodal__head">
+                  <h2>📋 {session.reportTitle || 'Report'} <span className="reportmodal__by">· {session.displayName || session.id}</span></h2>
+                  <button className="panel__close" onClick={() => setReportOpen(false)}>✕</button>
+                </div>
+                <div className="reportmodal__body md">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD_COMPONENTS}>{session.report}</ReactMarkdown>
+                </div>
+                <div className="reportmodal__foot">
+                  <span className="panel__foot-time">{session.army} · {session.project}</span>
+                  {statusKey === 'review'
+                    ? <button className="btn panel__approve-btn" onClick={() => { approve(); setReportOpen(false); }}>✔ Approve</button>
+                    : <button className="btn" onClick={() => setReportOpen(false)}>Close</button>}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
     </AnimatePresence>
   );
