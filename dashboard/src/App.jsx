@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { watchSessions } from './firebase.js';
+import { watchSessions, watchNotes } from './firebase.js';
 import { STATUS, effectiveStatus, meta, STATUS_ORDER, NEEDS_YOU } from './statuses.js';
 import AgentUnit from './components/AgentUnit.jsx';
 import Soldier from './components/Soldier.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
 import PromptsModal from './components/PromptsModal.jsx';
+import CommanderLog from './components/CommanderLog.jsx';
 
 export default function App() {
   const [sessions, setSessions] = useState([]);
@@ -16,10 +17,13 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState(null); // exact status key or null
   const [query, setQuery] = useState('');
   const [promptsOpen, setPromptsOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [notes, setNotes] = useState([]);
   const [theme, setTheme] = useState(() => localStorage.getItem('fleet-theme') || 'dark');
   const [, forceTick] = useState(0);
 
   useEffect(() => watchSessions((rows) => { setSessions(rows); setLoading(false); }), []);
+  useEffect(() => watchNotes(setNotes), []);
   useEffect(() => { const t = setInterval(() => forceTick((n) => n + 1), 20000); return () => clearInterval(t); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('fleet-theme', theme); }, [theme]);
 
@@ -72,6 +76,9 @@ export default function App() {
           </div>
           <button className="iconbtn" title="Toggle theme" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}>
             {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
+          <button className="btn logbtn" title="Commander's Log" onClick={() => setLogOpen(true)}>
+            🎖 Log{notes.filter((n) => !n.done).length > 0 && <span className="logbtn__n">{notes.filter((n) => !n.done).length}</span>}
           </button>
           <button className="btn btn--accent enlistbtn" onClick={() => setPromptsOpen(true)}>➕ Enlist</button>
         </div>
@@ -134,6 +141,9 @@ export default function App() {
       </AnimatePresence>
       <AnimatePresence>
         {promptsOpen && <PromptsModal key="prompts" armies={armies} onClose={() => setPromptsOpen(false)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {logOpen && <CommanderLog key="log" notes={notes} onClose={() => setLogOpen(false)} />}
       </AnimatePresence>
     </div>
   );

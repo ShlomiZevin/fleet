@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { getFirestore, collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc } from 'firebase/firestore';
 
 const app = initializeApp({
   apiKey: 'AIzaSyB90ncysHNU-fqHfe9dEudVR2sweXQGM90',
@@ -25,6 +25,25 @@ export function archiveSession(id) {
 // Edit any session-set value from the dashboard.
 export function updateSession(id, patch) {
   return updateDoc(doc(db, 'fleet_sessions', id), { ...patch, updatedAt: Date.now() });
+}
+
+// ---- Commander's Log: the user's own private notes/orders ----
+export const notesCol = collection(db, 'fleet_notes');
+export function watchNotes(cb) {
+  return onSnapshot(notesCol, (snap) => {
+    const rows = [];
+    snap.forEach((d) => rows.push({ id: d.id, ...d.data() }));
+    cb(rows);
+  });
+}
+export function addNote(text) {
+  return addDoc(notesCol, { text, done: false, createdAt: Date.now() });
+}
+export function setNoteDone(id, done) {
+  return updateDoc(doc(db, 'fleet_notes', id), { done, doneAt: done ? Date.now() : null });
+}
+export function deleteNote(id) {
+  return deleteDoc(doc(db, 'fleet_notes', id));
 }
 
 // Approve a "ready for review" unit from the screen → back to standby.
