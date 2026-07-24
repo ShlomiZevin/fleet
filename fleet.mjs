@@ -17,6 +17,7 @@
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 // ---- Config (public web config — safe to embed) ----
 const PROJECT_ID = 'boostmind-b052c';
@@ -127,20 +128,68 @@ async function deleteDoc(id) {
 }
 
 // ---------- pointer (remember which doc this session is) ----------
-function readPointer() {
-  try { return JSON.parse(fs.readFileSync(path.join(process.cwd(), POINTER), 'utf8')); }
-  catch { return null; }
+// Pointers are namespaced by alias (.fleet-session.<id>.json) so that multiple sessions
+// sharing ONE folder never collide on a single shared pointer (the old .fleet-session.json bug).
+const legacyPointer = () => path.join(process.cwd(), POINTER);
+const pointerFileFor = (id) => path.join(process.cwd(), `.fleet-session.${id}.json`);
+const isPointerName = (f) => f.startsWith('.fleet-session') && f.endsWith('.json');
+
+function listPointers() {
+  let files = [];
+  try { files = fs.readdirSync(process.cwd()); } catch { return []; }
+  const byId = new Map();
+  for (const f of files) {
+    if (!isPointerName(f)) continue;
+    try {
+      const p = JSON.parse(fs.readFileSync(path.join(process.cwd(), f), 'utf8'));
+      if (p?.id && !byId.has(p.id)) byId.set(p.id, { id: p.id, token: p.token || null });
+    } catch { /* skip unreadable */ }
+  }
+  return [...byId.values()];
 }
+
 function writePointer(data) {
-  try { fs.writeFileSync(path.join(process.cwd(), POINTER), JSON.stringify(data, null, 2)); }
-  catch { /* non-fatal */ }
+  try {
+    fs.writeFileSync(pointerFileFor(data.id), JSON.stringify(data, null, 2));
+    // migrate away a legacy shared pointer that belongs to THIS unit
+    try {
+      const p = JSON.parse(fs.readFileSync(legacyPointer(), 'utf8'));
+      if (p?.id === data.id) fs.rmSync(legacyPointer());
+    } catch { /* no legacy pointer here */ }
+  } catch { /* non-fatal */ }
 }
-function resolveId(flags) {
-  if (flags.alias) return slug(flags.alias);
-  if (process.env.FLEET_SESSION) return slug(process.env.FLEET_SESSION);
-  const p = readPointer();
-  if (p?.id) return p.id;
+
+// Resolve which unit a command targets. Returns { id, token, explicit } or null.
+// Never guesses when a folder holds more than one unit — it errors and asks for --alias.
+function resolveSession(flags) {
+  if (flags.alias) return { id: slug(flags.alias), token: null, explicit: true };
+  if (process.env.FLEET_SESSION) return { id: slug(process.env.FLEET_SESSION), token: null, explicit: true };
+  const ptrs = listPointers();
+  if (ptrs.length === 1) return { id: ptrs[0].id, token: ptrs[0].token, explicit: false };
+  if (ptrs.length > 1) {
+    console.error(`✖ This folder has ${ptrs.length} units registered: ${ptrs.map((p) => p.id).join(', ')}.\n  Multiple sessions share this folder — pass --alias <name> so you update the RIGHT unit.`);
+    process.exit(1);
+  }
   return null;
+}
+function resolveId(flags) { const s = resolveSession(flags); return s ? s.id : null; }
+
+// Refuse to mutate a unit that a DIFFERENT session now owns (stale local pointer).
+async function assertOwner(sess, flags) {
+  if (flags.force || sess.explicit || !sess.token) return; // explicit --alias / no token → trust caller
+  const doc = await getDoc(sess.id);
+  if (doc && doc.sessionToken && doc.sessionToken !== sess.token) {
+    console.error(`✖ Unit "${sess.id}" is owned by another session now (its record was claimed elsewhere).\n  Your local pointer is stale. Pass --alias "${sess.id}" to override, or re-register to reclaim it.`);
+    process.exit(1);
+  }
+}
+
+// Resolve + ownership-guard, for every mutating command.
+async function requireOwned(flags) {
+  const sess = resolveSession(flags);
+  if (!sess) { console.error('No session here. Run `register` first, or pass --alias <name>.'); process.exit(1); }
+  await assertOwner(sess, flags);
+  return sess.id;
 }
 
 const now = () => Date.now();
@@ -168,8 +217,12 @@ async function cmdRegister(flags) {
   if (!alias) { console.error('register needs --alias "short-name"'); process.exit(1); }
   const id = slug(alias);
   const existing = await getDoc(id);
+  // keep this session's token if we already own the folder pointer (resume); else mint a new one (fresh / claim)
+  const localPtr = listPointers().find((p) => p.id === id);
+  const token = localPtr?.token || randomUUID();
   const data = {
     alias: id,
+    sessionToken: token,
     displayName: String(flags.name || flags.alias),
     emoji: flags.emoji ? String(flags.emoji) : (existing?.emoji || pickEmoji(id)),
     army: String(flags.army || existing?.army || 'unassigned'),
@@ -189,14 +242,17 @@ async function cmdRegister(flags) {
   data.history = await appendHistory(id, existing ? 'Session resumed' : `Enlisted: ${data.displayName}`, 'system');
   if (flags.from) { data.handoffFrom = String(flags.from); }
   await patchDoc(id, data);
-  writePointer({ id, displayName: data.displayName, project: data.project, army: data.army });
+  writePointer({ id, token, displayName: data.displayName, project: data.project, army: data.army });
   console.log(`${data.emoji} Reporting for duty — "${data.displayName}" [${id}] · army "${data.army}" · project "${data.project}".`);
   console.log(`Status: ${data.status}. Dashboard will show you live.`);
+  const others = listPointers().filter((p) => p.id !== id);
+  if (others.length) {
+    console.log(`⚠ This folder also has: ${others.map((p) => p.id).join(', ')}. Since sessions share it, pass --alias "${id}" on EVERY command so you never touch another unit.`);
+  }
 }
 
 async function cmdStatus(positional, flags) {
-  const id = resolveId(flags);
-  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const id = await requireOwned(flags);
   const status = STATUS_ALIASES[positional[0]] || positional[0];
   if (!STATUSES.includes(status)) {
     console.error(`status must be one of: ${STATUSES.join(', ')}`); process.exit(1);
@@ -210,8 +266,7 @@ async function cmdStatus(positional, flags) {
 }
 
 async function cmdNote(positional, flags) {
-  const id = resolveId(flags);
-  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const id = await requireOwned(flags);
   const text = positional.join(' ') || flags.text;
   if (!text || text === true) { console.error('note needs text: fleet note "did X"'); process.exit(1); }
   const patch = { updatedAt: now(), lastHeartbeat: now() };
@@ -222,8 +277,7 @@ async function cmdNote(positional, flags) {
 }
 
 async function cmdSummary(flags) {
-  const id = resolveId(flags);
-  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const id = await requireOwned(flags);
   const patch = { updatedAt: now(), lastHeartbeat: now() };
   if (flags.short && flags.short !== true) patch.summaryShort = String(flags.short);
   if (flags.long && flags.long !== true) patch.summaryLong = String(flags.long);
@@ -235,16 +289,14 @@ async function cmdSummary(flags) {
 }
 
 async function cmdBeat(flags) {
-  const id = resolveId(flags);
-  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const id = await requireOwned(flags);
   await patchDoc(id, { lastHeartbeat: now() });
   console.log(`💓 ${id}`);
 }
 
 // A research / prep deliverable — a breakdown Shlomi reads and reviews.
 async function cmdReport(positional, flags) {
-  const id = resolveId(flags);
-  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const id = await requireOwned(flags);
   const patch = { updatedAt: now(), lastHeartbeat: now() };
   if (flags.clear) { patch.report = ''; patch.reportTitle = ''; }
   if (flags.title && flags.title !== true) patch.reportTitle = String(flags.title);
@@ -265,8 +317,7 @@ async function cmdReport(positional, flags) {
 
 // Structured "how to check" — the steps Shlomi follows to verify the latest work.
 async function cmdCheck(positional, flags) {
-  const id = resolveId(flags);
-  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const id = await requireOwned(flags);
   const patch = { updatedAt: now(), lastHeartbeat: now() };
   if (flags.clear) { patch.checkSteps = []; patch.checkNote = ''; }
   const steps = positional.filter((s) => s && s !== true);
@@ -280,8 +331,7 @@ async function cmdCheck(positional, flags) {
 }
 
 async function cmdDone(flags) {
-  const id = resolveId(flags);
-  if (!id) { console.error('No session. Run `register` first, or pass --alias.'); process.exit(1); }
+  const id = await requireOwned(flags);
   const history = await appendHistory(id, flags.note && flags.note !== true ? String(flags.note) : 'Mission complete', 'status');
   await patchDoc(id, { status: 'done', updatedAt: now(), lastHeartbeat: now(), history });
   console.log(`🏁 ${id} marked done.`);
@@ -372,7 +422,10 @@ function usage() {
   archive   [alias]                hide from board
   remove    <alias>                delete permanently
 
-Session identity resolves from --alias, then $FLEET_SESSION, then ./${POINTER}.`);
+Identity resolves from --alias, then $FLEET_SESSION, then a per-alias pointer file in the CWD.
+If a folder holds MORE THAN ONE unit, commands without --alias refuse (so you can't clobber
+another unit). When several sessions share a folder, always pass --alias "<your-id>".
+--force overrides the "owned by another session" guard.`);
 }
 
 async function main() {

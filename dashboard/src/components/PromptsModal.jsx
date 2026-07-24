@@ -24,12 +24,14 @@ Your identity/codename is the NAME at the bottom of this message — that's the 
 Register from this project's folder:
   node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --status standby
 
+ALWAYS pass --alias "${alias}" on EVERY fleet command below — other sessions may work in this same folder, and skipping --alias can overwrite the wrong unit.
+
 Then wait for my next message. From now on, reporting to the fleet is a standing part of your job in this session:
-- whenever your state changes, set it: node ${CLI} status <standby|brainstorming|implementing|waiting_reply|review|stuck|done> --task "<plain-language what you're doing>"
-- log each finished feature the moment it's done: node ${CLI} note "<plain language — the WHAT, not the technical how>"
-- keep a handoff summary current: node ${CLI} summary --short "..." --long "..."
-- if I asked you to RESEARCH/prepare something (not build), deliver a report I read on the board: node ${CLI} report --title "..." "your findings, options, recommendation, open questions"
-- when you finish something to verify, set status review AND post how to check it: node ${CLI} check --note "how to run it" "Step 1" "Step 2" "Expected result"
+- whenever your state changes, set it: node ${CLI} status <standby|brainstorming|implementing|waiting_reply|review|stuck|done> --alias "${alias}" --task "<plain-language what you're doing>"
+- log each finished feature the moment it's done: node ${CLI} note --alias "${alias}" "<plain language — the WHAT, not the technical how>"
+- keep a handoff summary current: node ${CLI} summary --alias "${alias}" --short "..." --long "..."
+- if I asked you to RESEARCH/prepare something (not build), deliver a report I read on the board: node ${CLI} report --alias "${alias}" --title "..." "your findings, options, recommendation, open questions"
+- when you finish something to verify, set status review AND post how to check it: node ${CLI} check --alias "${alias}" --note "how to run it" "Step 1" "Step 2" "Expected result"
 The board shows your last 3 notes as "Latest progress", so keep them meaningful.
 
 ${nameBlock(name)}`;
@@ -40,24 +42,24 @@ function onboardPrompt(army, name) {
   const alias = name.trim() ? slugify(name) : '<slug-of-the-name>';
   return `You're joining my agent fleet mid-flight — army "${army}". First read ${PROTO}.
 
-Use the NAME at the bottom as your codename (the concept of what you're doing). Then look over EVERYTHING you've done in THIS conversation and report your real current state:
+Use the NAME at the bottom as your codename (the concept of what you're doing). ALWAYS pass --alias "${alias}" on EVERY command — other sessions may share this folder and skipping it can overwrite the wrong unit. Then look over EVERYTHING you've done in THIS conversation and report your real current state:
 
 1) Register with a status that matches what you're doing right now:
    node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --task "<your current task>" --status <standby|brainstorming|implementing|waiting_reply|review|stuck|done>
 
 2) Capture progress so you're replaceable if you disappear:
-   node ${CLI} summary --short "<one-line what you own>" --long "<what's DONE, IN PROGRESS, NEXT, gotchas, key files>"
+   node ${CLI} summary --alias "${alias}" --short "<one-line what you own>" --long "<what's DONE, IN PROGRESS, NEXT, gotchas, key files>"
 
 3) Rebuild your recent task trail — log the last few completed features as separate notes (most recent last):
-   node ${CLI} note "Built the X"
+   node ${CLI} note --alias "${alias}" "Built the X"
 
 4) If I asked you to research/prepare something, deliver a report I read on the board:
-   node ${CLI} report --title "..." "findings, options, a recommendation, open questions"
+   node ${CLI} report --alias "${alias}" --title "..." "findings, options, a recommendation, open questions"
 
 5) When you finish something I should verify (status review), post how to check it — structured steps I can follow without reading code:
-   node ${CLI} check --note "how to run it" "Step 1" "Step 2" "Expected result"
+   node ${CLI} check --alias "${alias}" --note "how to run it" "Step 1" "Step 2" "Expected result"
 
-Keep everything updated as you go. Write --task and every note in plain language (the WHAT, not the technical how) — the board shows your last 3 notes as "Latest progress".
+Keep everything updated as you go, always with --alias "${alias}". Write --task and every note in plain language (the WHAT, not the technical how) — the board shows your last 3 notes as "Latest progress".
 
 ${nameBlock(name)}`;
 }

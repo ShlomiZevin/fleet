@@ -40,8 +40,14 @@ node c:/workspace/fleet/fleet.mjs register \
 - `--emoji` — optional avatar. One is auto-picked if you skip it.
 - `--task` — one line: what you're doing right now.
 
-Register writes a pointer file `.fleet-session.json` in the current folder, so later commands
-don't need `--alias` (they auto-resolve). If you move folders, pass `--alias` again.
+Register writes a per-alias pointer (`.fleet-session.<your-id>.json`) in the current folder, so a
+single-unit folder can auto-resolve your commands.
+
+> **CRITICAL — always pass `--alias "<your-id>"` on every command.** Other Claude sessions may work
+> in the **same folder** (Shlomi runs several units per repo). If you skip `--alias`, you can update
+> the WRONG unit and wipe its task/summary. If a folder has more than one unit, commands without
+> `--alias` are refused. So: your `status`, `note`, `summary`, `check`, `report`, `beat`, `done` —
+> all of them — should carry `--alias "<your-id>"`. When in doubt, always include it.
 
 ---
 

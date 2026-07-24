@@ -1,5 +1,5 @@
 node_modules/
 dist/
-.fleet-session.json
+.fleet-session*.json
 *.log
 .DS_Store
