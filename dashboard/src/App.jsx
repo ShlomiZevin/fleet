@@ -7,6 +7,8 @@ import Soldier from './components/Soldier.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
 import PromptsModal from './components/PromptsModal.jsx';
 import CommanderLog from './components/CommanderLog.jsx';
+import SearchResults from './components/SearchResults.jsx';
+import { searchUnits } from './search.js';
 
 export default function App() {
   const [sessions, setSessions] = useState([]);
@@ -33,12 +35,12 @@ export default function App() {
 
   // army + search scope (the numbers on the status chips reflect this scope)
   const scoped = useMemo(() => {
-    let list = active;
-    if (armyFilter !== 'all') list = list.filter((s) => (s.army || 'unassigned') === armyFilter);
-    const q = query.trim().toLowerCase();
-    if (q) list = list.filter((s) => [s.displayName, s.project, s.task, s.id, s.army].filter(Boolean).join(' ').toLowerCase().includes(q));
-    return list;
-  }, [active, armyFilter, query]);
+    if (armyFilter === 'all') return active;
+    return active.filter((s) => (s.army || 'unassigned') === armyFilter);
+  }, [active, armyFilter]);
+
+  // ranked keyword search across the whole record (name/task/summary/report/task-trail)
+  const results = useMemo(() => (query.trim() ? searchUnits(active, query) : null), [active, query]);
 
   // ONE list rules all: count per canonical status over the current scope
   const counts = useMemo(() => {
@@ -68,7 +70,7 @@ export default function App() {
         </div>
 
         <div className="controls">
-          <input className="search" placeholder="search units…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="search" placeholder="search units & history…" value={query} onChange={(e) => setQuery(e.target.value)} />
           <div className="seg">
             <button className={view === 'army' ? 'on' : ''} onClick={() => setView('army')}>🎖 Army</button>
             <button className={view === 'squads' ? 'on' : ''} onClick={() => setView('squads')}>Squads</button>
@@ -121,15 +123,22 @@ export default function App() {
         })}
       </div>
 
-      <main className={`deck ${view === 'army' ? 'deck--army' : ''}`}>
+      <main className={`deck ${view === 'army' && !results ? 'deck--army' : ''}`}>
         {loading && <div className="empty">Linking to fleet…</div>}
-        {!loading && !filtered.length && (
+
+        {!loading && results && (
+          results.length
+            ? <SearchResults results={results} query={query} selectedId={selectedLive?.id} onPick={setSelected} />
+            : <div className="empty"><div className="empty__big">No matches for “{query.trim()}”</div><p>Try fewer or different words.</p></div>
+        )}
+
+        {!loading && !results && !filtered.length && (
           <div className="empty">
             <div className="empty__big">No units here</div>
             <p>Hit <b>➕ Enlist</b> and paste the prompt into a session to make it report in.</p>
           </div>
         )}
-        {!loading && filtered.length > 0 && (
+        {!loading && !results && filtered.length > 0 && (
           view === 'army'
             ? <ArmyView units={filtered} selectedId={selectedLive?.id} onPick={setSelected} />
             : <GroupedView units={filtered} groupBy={view === 'squads' ? 'project' : 'status'} selectedId={selectedLive?.id} onPick={setSelected} />
