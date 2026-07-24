@@ -50,5 +50,6 @@ export function deleteNote(id) {
 // The session is NOT notified; this is a dashboard-side state change.
 export function approveSession(session) {
   const history = [...(session.history || []), { ts: Date.now(), text: '✔ Approved — back to standby', kind: 'status' }];
-  return updateSession(session.id, { status: 'standby', task: '', history, updatedAt: Date.now() });
+  // clear the review's check steps too — they're stale once approved
+  return updateSession(session.id, { status: 'standby', task: '', checkSteps: [], checkNote: '', history, updatedAt: Date.now() });
 }

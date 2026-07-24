@@ -137,8 +137,8 @@ export default function DetailPanel({ session, onClose }) {
                 </section>
               )}
 
-              {/* HOW TO CHECK — structured verification steps for the latest work */}
-              {(statusKey === 'review' || (session.checkSteps && session.checkSteps.length)) && (
+              {/* HOW TO CHECK — only while awaiting review (avoids showing stale steps on idle units) */}
+              {statusKey === 'review' && (
                 <section className="panel__check">
                   <div className="panel__check-head">🔍 How to check this</div>
                   {session.checkNote && <p className="panel__check-note">{session.checkNote}</p>}
