@@ -27,7 +27,7 @@ Register from this project's folder:
 ALWAYS pass --alias "${alias}" on EVERY fleet command below — other sessions may work in this same folder, and skipping --alias can overwrite the wrong unit.
 
 Then wait for my next message. From now on, reporting to the fleet is a standing part of your job in this session:
-- whenever your state changes, set it: node ${CLI} status <standby|brainstorming|implementing|waiting_reply|review|stuck|done> --alias "${alias}" --task "<plain-language what you're doing>"
+- whenever your state changes, set it: node ${CLI} status <standby|brainstorming|implementing|waiting_reply|review|awaiting_go|stuck|done> --alias "${alias}" --task "<plain-language what you're doing>"
 - log each finished feature the moment it's done: node ${CLI} note --alias "${alias}" "<plain language — the WHAT, not the technical how>"
 - keep a handoff summary current: node ${CLI} summary --alias "${alias}" --short "..." --long "..."
 - if I asked you to RESEARCH/prepare something (not build), deliver a report I read on the board: node ${CLI} report --alias "${alias}" --title "..." "your findings, options, recommendation, open questions"
@@ -45,7 +45,7 @@ function onboardPrompt(army, name) {
 Use the NAME at the bottom as your codename (the concept of what you're doing). ALWAYS pass --alias "${alias}" on EVERY command — other sessions may share this folder and skipping it can overwrite the wrong unit. Then look over EVERYTHING you've done in THIS conversation and report your real current state:
 
 1) Register with a status that matches what you're doing right now:
-   node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --task "<your current task>" --status <standby|brainstorming|implementing|waiting_reply|review|stuck|done>
+   node ${CLI} register --alias "${alias}" --name "${nm}" --army "${army}" --project "<this project>" --task "<your current task>" --status <standby|brainstorming|implementing|waiting_reply|review|awaiting_go|stuck|done>
 
 2) Capture progress so you're replaceable if you disappear:
    node ${CLI} summary --alias "${alias}" --short "<one-line what you own>" --long "<what's DONE, IN PROGRESS, NEXT, gotchas, key files>"

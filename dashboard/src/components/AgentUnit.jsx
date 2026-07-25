@@ -1,12 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { meta, effectiveStatus, relTime } from '../statuses.js';
+import { meta, effectiveStatus, relTime, NEEDS_YOU } from '../statuses.js';
 import { approveSession } from '../firebase.js';
 
 export default function AgentUnit({ session, onClick, selected }) {
   const key = effectiveStatus(session);
   const m = meta(key);
-  const needsYou = key === 'waiting_reply' || key === 'stuck';
+  const needsYou = NEEDS_YOU.includes(key);
   const active = key === 'implementing' || key === 'brainstorming';
 
   return (

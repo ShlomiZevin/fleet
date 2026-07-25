@@ -13,12 +13,15 @@ function Highlight({ text, terms }) {
   return parts.map((p, i) => (set.has(p.toLowerCase()) ? <mark key={i} className="hl">{p}</mark> : <React.Fragment key={i}>{p}</React.Fragment>));
 }
 
-export default function SearchResults({ results, query, selectedId, onPick }) {
+export default function SearchResults({ results, query, selectedId, onPick, onClear }) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return (
-    <section className="search">
-      <div className="search__head">{results.length} match{results.length !== 1 ? 'es' : ''} for “{query.trim()}” · ranked by relevance</div>
-      <div className="search__list">
+    <section className="searchres">
+      <div className="searchres__head">
+        <span>{results.length} match{results.length !== 1 ? 'es' : ''} for “{query.trim()}” · ranked by relevance</span>
+        <button className="searchres__clear" onClick={onClear}>✕ Clear</button>
+      </div>
+      <div className="searchres__list">
         <AnimatePresence initial={false}>
           {results.map((r, i) => {
             const u = r.unit;

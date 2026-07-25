@@ -25,7 +25,7 @@ const API_KEY = 'AIzaSyB90ncysHNU-fqHfe9dEudVR2sweXQGM90';
 const COLLECTION = 'fleet_sessions';
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${COLLECTION}`;
 
-const STATUSES = ['standby', 'brainstorming', 'implementing', 'waiting_reply', 'review', 'stuck', 'done'];
+const STATUSES = ['standby', 'brainstorming', 'implementing', 'waiting_reply', 'review', 'awaiting_go', 'stuck', 'done'];
 // back-compat: accept old keys and map them to the new ones
 const STATUS_ALIASES = { learning: 'brainstorming', blocked: 'stuck', dead: 'standby' };
 const POINTER = '.fleet-session.json'; // written in cwd on register

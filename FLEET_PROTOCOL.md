@@ -71,6 +71,7 @@ technical fragment.
 | `waiting_reply` | 🙋 **Waiting for your reply** — asked Shlomi something, idle until he answers |
 | `implementing`  | ⚙️ Actively building                                          |
 | `review`        | ✅ Finished implementing — waiting for Shlomi to review       |
+| `awaiting_go`    | 🎯 Plan agreed, ready to build — HOLDING for Shlomi's green light (do NOT implement) |
 | `stuck`         | 🚧 Stopped mid-work — hit a wall / error, needs a hand        |
 | `done`          | 🏁 Reviewed, approved, complete                              |
 
@@ -80,6 +81,7 @@ technical fragment.
 - You asked Shlomi something and can't proceed until he replies → `waiting_reply`
 - Writing code / making changes → `implementing`
 - Finished the work, awaiting his review → `review`
+- You brainstormed & agreed a plan but Shlomi told you NOT to start yet (big change, needs his go) → `awaiting_go`. **Do not implement.** Just hold and heartbeat until he greenlights — that could be days. When he says go, switch to `implementing`.
 - Got stuck in the middle and need help → `stuck`
 - Reviewed and fully wrapped → `done`
 

@@ -70,7 +70,12 @@ export default function App() {
         </div>
 
         <div className="controls">
-          <input className="search" placeholder="search units & history…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="searchbox">
+            <input className="search" placeholder="search units & history…" value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }} />
+            {query && <button className="search__clear" title="Clear search (Esc)" onClick={() => setQuery('')}>✕</button>}
+          </div>
           <div className="seg">
             <button className={view === 'army' ? 'on' : ''} onClick={() => setView('army')}>🎖 Army</button>
             <button className={view === 'squads' ? 'on' : ''} onClick={() => setView('squads')}>Squads</button>
@@ -128,7 +133,7 @@ export default function App() {
 
         {!loading && results && (
           results.length
-            ? <SearchResults results={results} query={query} selectedId={selectedLive?.id} onPick={setSelected} />
+            ? <SearchResults results={results} query={query} selectedId={selectedLive?.id} onPick={setSelected} onClear={() => setQuery('')} />
             : <div className="empty"><div className="empty__big">No matches for “{query.trim()}”</div><p>Try fewer or different words.</p></div>
         )}
 
