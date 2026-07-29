@@ -33,6 +33,19 @@ export function meta(key) {
   return STATUS[normStatus(key)] || STATUS.standby;
 }
 
+// The "speaking bubble" text — always the FRESHEST signal so it never goes stale:
+// idle units show nothing (their status sub speaks); otherwise the newer of
+// the explicit --task or the most recent logged note wins.
+export function bubbleFor(session, key = effectiveStatus(session)) {
+  if (key === 'standby' || key === 'done') return '';
+  const task = session.task || '';
+  const taskAt = session.taskAt || 0;
+  const notes = (session.history || []).filter((h) => h.kind === 'note');
+  const last = notes.length ? notes[notes.length - 1] : null;
+  if (last && (last.ts || 0) > taskAt) return last.text;
+  return task;
+}
+
 export function relTime(ts) {
   if (!ts) return '—';
   const s = Math.floor((Date.now() - ts) / 1000);

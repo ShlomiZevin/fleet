@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { meta, effectiveStatus, relShort, NEEDS_YOU } from '../statuses.js';
+import { meta, effectiveStatus, relShort, NEEDS_YOU, bubbleFor } from '../statuses.js';
 import { approveSession } from '../firebase.js';
 
 // A single "soldier" standing in the army formation, with a floating
@@ -12,7 +12,8 @@ export default function Soldier({ session, index = 0, onClick, selected }) {
   const active = key === 'implementing' || key === 'brainstorming';
   const dead = key === 'dead';
   const delay = (index % 7) * 0.18; // stagger idle bob so they feel alive, not synced
-  const task = session.task || '';
+  // freshest signal (task or latest note) — never a stale bubble; empty when idle
+  const task = bubbleFor(session, key);
 
   return (
     <motion.button

@@ -57,10 +57,28 @@ single-unit folder can auto-resolve your commands.
 node c:/workspace/fleet/fleet.mjs status <STATUS> --task "what I'm on" --note "optional log line"
 ```
 
-Always pass `--task` with a short, **human-readable** description of what you're doing right now
-(e.g. "Building the crew-position assignment flow"). This is shown as a floating speech bubble
-above your soldier on the dashboard — keep it current and plain-language, never a filename or a
-technical fragment.
+### ⭐ THE SPEECH BUBBLE — your #1 job to keep current
+
+The floating bubble above your soldier is **the single most-watched thing on the board.** Shlomi
+reads it to know, at a glance, what each unit is doing *right now*. It must ALWAYS reflect your
+current state. The bubble shows **the freshest of two things**, automatically:
+
+1. your `--task` (an explicit "what I'm doing now" line), OR
+2. your **most recent `note`** — whichever you set more recently.
+
+So you keep the bubble fresh in **either** of two ways — do at least one every time your work moves:
+- update the task directly: `node c:/workspace/fleet/fleet.mjs task --alias "<id>" "Wiring the checkout form"`
+  (or pass `--task "..."` on your `status` command), **or**
+- just log a plain-language `note` as you finish/switch things — the newest note becomes the bubble.
+
+**Rule of thumb:** if what you're doing has changed and the bubble would still show the *old* thing,
+you owe the board an update — a `task` or a `note`. Never leave the bubble describing work you
+already finished. Plain language only (e.g. "Fixing the double-booking bug"), never a filename.
+
+> Idle units (`standby`, `done`) show no work bubble — just their status. And your **task, plan
+> (`report`) and check steps auto-clear** when you go to `standby`/`done` (a work cycle ended), and
+> check steps clear when you leave `review` — so old plans/steps won't linger. You don't clean up;
+> just keep them current *while active*.
 
 **Valid statuses** (use these exact keys):
 

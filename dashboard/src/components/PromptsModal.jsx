@@ -27,6 +27,7 @@ Register from this project's folder:
 ALWAYS pass --alias "${alias}" on EVERY fleet command below — other sessions may work in this same folder, and skipping --alias can overwrite the wrong unit.
 
 Then wait for my next message. From now on, reporting to the fleet is a standing part of your job in this session:
+- ⭐ KEEP THE SPEECH BUBBLE FRESH: it must always show what you're doing NOW. Every time your work changes, either update the task — node ${CLI} task --alias "${alias}" "doing X now" — or log a note; the newest of the two shows on the board. Never leave it describing finished work.
 - whenever your state changes, set it: node ${CLI} status <standby|brainstorming|implementing|waiting_reply|review|awaiting_go|stuck|done> --alias "${alias}" --task "<plain-language what you're doing>"
 - log each finished feature the moment it's done: node ${CLI} note --alias "${alias}" "<plain language — the WHAT, not the technical how>"
 - keep a handoff summary current: node ${CLI} summary --alias "${alias}" --short "..." --long "..."

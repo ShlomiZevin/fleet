@@ -231,6 +231,7 @@ async function cmdRegister(flags) {
     cwd: process.cwd(),
     status: String(flags.status || existing?.status || 'standby'),
     task: String(flags.task || existing?.task || ''),
+    taskAt: flags.task ? now() : (existing?.taskAt || now()),
     summaryShort: String(flags.short || existing?.summaryShort || ''),
     summaryLong: String(flags.long || existing?.summaryLong || ''),
     tags: existing?.tags || [],
@@ -259,10 +260,31 @@ async function cmdStatus(positional, flags) {
   }
   const patch = { status, updatedAt: now(), lastHeartbeat: now() };
   if (flags.task !== undefined && flags.task !== true) patch.task = String(flags.task);
+  // Auto-clear ephemeral work artifacts so they never go stale across phases:
+  //  - standby/done end a work cycle → wipe the on-screen task, the plan/report and check steps
+  //  - leaving 'review' → check steps belonged to that review, so wipe them
+  if (status === 'standby' || status === 'done') {
+    patch.task = ''; patch.report = ''; patch.reportTitle = ''; patch.checkSteps = []; patch.checkNote = '';
+  } else if (status !== 'review') {
+    patch.checkSteps = []; patch.checkNote = '';
+  }
+  if ('task' in patch) patch.taskAt = now(); // stamp so the bubble knows task vs note freshness
   const noteText = flags.note && flags.note !== true ? String(flags.note) : `→ ${status}`;
   patch.history = await appendHistory(id, noteText, 'status');
   await patchDoc(id, patch);
   console.log(`✔ ${id} is now: ${status}${patch.task ? ` — ${patch.task}` : ''}`);
+  if ((status === 'implementing' || status === 'brainstorming') && !patch.task) {
+    console.log('  tip: add --task "what you\'re doing right now" — it\'s the line that speaks on the board. Keep it fresh.');
+  }
+}
+
+// Update ONLY the on-screen current task (the speech bubble). Cheap way to keep it fresh.
+async function cmdTask(positional, flags) {
+  const id = await requireOwned(flags);
+  const text = positional.filter((s) => s && s !== true).join(' ');
+  if (!text) { console.error('task needs text: fleet task "what you\'re doing right now"'); process.exit(1); }
+  await patchDoc(id, { task: text, taskAt: now(), updatedAt: now(), lastHeartbeat: now() });
+  console.log(`✔ ${id} now working on: ${text}`);
 }
 
 async function cmdNote(positional, flags) {
@@ -270,7 +292,7 @@ async function cmdNote(positional, flags) {
   const text = positional.join(' ') || flags.text;
   if (!text || text === true) { console.error('note needs text: fleet note "did X"'); process.exit(1); }
   const patch = { updatedAt: now(), lastHeartbeat: now() };
-  if (flags.task && flags.task !== true) patch.task = String(flags.task);
+  if (flags.task && flags.task !== true) { patch.task = String(flags.task); patch.taskAt = now(); }
   patch.history = await appendHistory(id, String(text), 'note');
   await patchDoc(id, patch);
   console.log(`✔ logged: ${text}`);
@@ -410,6 +432,7 @@ function usage() {
 
   register  --alias "aaa" [--name "..."] [--army "..."] [--project "..."] [--emoji "🤖"] [--task "..."] [--from "olddead"]
   status    <${STATUSES.join('|')}> [--task "..."] [--note "..."]
+  task      "what you're doing"    update ONLY the on-screen current task (the speech bubble)
   note      "free text"            append a history entry (+ heartbeat)
   summary   --short "..." [--long "..."]
   report    "your findings…"       a research/prep deliverable to review (+ --title, --file path, --clear)
@@ -436,6 +459,7 @@ async function main() {
       case 'register': await cmdRegister(flags); break;
       case 'status': await cmdStatus(positional, flags); break;
       case 'note': await cmdNote(positional, flags); break;
+      case 'task': await cmdTask(positional, flags); break;
       case 'report': await cmdReport(positional, flags); break;
       case 'check': await cmdCheck(positional, flags); break;
       case 'summary': await cmdSummary(flags); break;

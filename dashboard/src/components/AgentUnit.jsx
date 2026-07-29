@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { meta, effectiveStatus, relTime, NEEDS_YOU } from '../statuses.js';
+import { meta, effectiveStatus, relTime, NEEDS_YOU, bubbleFor } from '../statuses.js';
 import { approveSession } from '../firebase.js';
 
 export default function AgentUnit({ session, onClick, selected }) {
@@ -42,7 +42,7 @@ export default function AgentUnit({ session, onClick, selected }) {
         {m.label}
       </div>
 
-      {session.task ? <div className="unit__task">{session.task}</div> : <div className="unit__task unit__task--muted">{m.sub}</div>}
+      {bubbleFor(session, key) ? <div className="unit__task">{bubbleFor(session, key)}</div> : <div className="unit__task unit__task--muted">{m.sub}</div>}
 
       {key === 'review' && (
         <span className="approve-pill approve-pill--full" role="button" tabIndex={0} title="Approve → standby"

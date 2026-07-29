@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { STATUS, STATUS_ORDER, meta, effectiveStatus, normStatus, relTime } from '../statuses.js';
+import { STATUS, STATUS_ORDER, meta, effectiveStatus, normStatus, relTime, bubbleFor } from '../statuses.js';
 import { archiveSession, updateSession } from '../firebase.js';
 
 const MD_COMPONENTS = {
@@ -120,7 +120,7 @@ export default function DetailPanel({ session, onClose }) {
               {/* TASK — the headline */}
               <div className="panel__task">
                 <div className="panel__task-label">Working on</div>
-                <div className="panel__task-text">{session.task || '—'}</div>
+                <div className="panel__task-text">{bubbleFor(session, statusKey) || '—'}</div>
                 {session.summaryShort && <div className="panel__task-sub">{session.summaryShort}</div>}
               </div>
 
