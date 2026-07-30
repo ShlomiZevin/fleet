@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { watchSessions, watchNotes } from './firebase.js';
 import { STATUS, effectiveStatus, meta, STATUS_ORDER, NEEDS_YOU } from './statuses.js';
@@ -9,6 +9,7 @@ import PromptsModal from './components/PromptsModal.jsx';
 import CommanderLog from './components/CommanderLog.jsx';
 import SearchResults from './components/SearchResults.jsx';
 import { searchUnits } from './search.js';
+import { playStatusSound, primeAudio } from './sound.js';
 
 export default function App() {
   const [sessions, setSessions] = useState([]);
@@ -22,14 +23,39 @@ export default function App() {
   const [logOpen, setLogOpen] = useState(false);
   const [notes, setNotes] = useState([]);
   const [theme, setTheme] = useState(() => localStorage.getItem('fleet-theme') || 'dark');
+  const [soundOn, setSoundOn] = useState(() => localStorage.getItem('fleet-sound') !== 'off');
   const [, forceTick] = useState(0);
+  const prevStatus = useRef(new Map());
+  const soundInited = useRef(false);
 
   useEffect(() => watchSessions((rows) => { setSessions(rows); setLoading(false); }), []);
   useEffect(() => watchNotes(setNotes), []);
   useEffect(() => { const t = setInterval(() => forceTick((n) => n + 1), 20000); return () => clearInterval(t); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('fleet-theme', theme); }, [theme]);
+  useEffect(() => { localStorage.setItem('fleet-sound', soundOn ? 'on' : 'off'); }, [soundOn]);
+  // unlock audio on first interaction (browsers block autoplay until a gesture)
+  useEffect(() => { const h = () => primeAudio(); window.addEventListener('pointerdown', h, { once: true }); return () => window.removeEventListener('pointerdown', h); }, []);
 
   const active = useMemo(() => sessions.filter((s) => !s.archived), [sessions]);
+
+  // chime when a unit changes status (distinct tone per status)
+  useEffect(() => {
+    const prev = prevStatus.current;
+    const next = new Map();
+    const fired = [];
+    for (const s of active) {
+      const st = effectiveStatus(s);
+      next.set(s.id, st);
+      if (soundInited.current && prev.has(s.id) && prev.get(s.id) !== st) fired.push(st);
+    }
+    prevStatus.current = next;
+    if (!soundInited.current) { soundInited.current = true; return; } // skip initial load
+    if (!soundOn || !fired.length) return;
+    const priority = ['stuck', 'waiting_reply', 'awaiting_go', 'review', 'done', 'implementing', 'brainstorming', 'standby'];
+    fired.sort((a, b) => priority.indexOf(a) - priority.indexOf(b));
+    playStatusSound(fired[0]);
+    if (fired.length > 1) setTimeout(() => playStatusSound(fired[1]), 340);
+  }, [active, soundOn]);
   const armies = useMemo(() => [...new Set(active.map((s) => s.army || 'unassigned'))].sort(), [active]);
   const selectedLive = selected ? active.find((s) => s.id === selected.id) || null : null;
 
@@ -81,6 +107,9 @@ export default function App() {
             <button className={view === 'squads' ? 'on' : ''} onClick={() => setView('squads')}>Squads</button>
             <button className={view === 'status' ? 'on' : ''} onClick={() => setView('status')}>Status</button>
           </div>
+          <button className="iconbtn" title={soundOn ? 'Sounds on' : 'Sounds off'} onClick={() => { primeAudio(); setSoundOn((s) => !s); }}>
+            {soundOn ? '🔊' : '🔇'}
+          </button>
           <button className="iconbtn" title="Toggle theme" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}>
             {theme === 'dark' ? '☀️' : '🌙'}
           </button>
